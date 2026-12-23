@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loan and money tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Track loans, EMIs, earnings and spending, and see what is left each month.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money">
+<style>
+@font-face{font-family:"Inter";font-style:normal;font-display:swap;font-weight:300 700;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter";font-style:normal;font-display:swap;font-weight:300 700;src:url(fonts/inter-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-display:swap;font-weight:300 700;src:url(fonts/space-grotesk-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-display:swap;font-weight:300 700;src:url(fonts/space-grotesk-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Black and white plus one mint field that holds the month's number. EMIs are ink, spending is grey, what is left is bright. */
+:root{color-scheme:light dark;--bg:#fff;--ink:#000;--mute:#55605a;--line:#dfe3e1;--soft:#f2f5f3;--field:#b8f5d0;--fink:#000;--fmute:#2c4a38;--emi:#000;--spend:#718079;--left:#fff;--mint:#b8f5d0;--short:#ffc7ba;--shink:#000;--bad:#b3261e;--focus:#0b7a42;--eline:#0a7a42}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--ink:#f4f6f5;--mute:#a3ada8;--line:#2a2e2c;--soft:#151816;--field:#0d1210;--fink:#b8f5d0;--fmute:#9cc4ac;--emi:#fff;--spend:#6e7a74;--left:#b8f5d0;--short:#24100b;--shink:#ffb5a3;--bad:#ff9d8a;--focus:#b8f5d0;--eline:transparent}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.02em}
+h2{font-size:24px}p{margin:0}.num,td,.amt{font-variant-numeric:tabular-nums}.mute{color:var(--mute)}small,.s{font-size:14px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border-radius:8px;border:1.5px solid currentColor;background:none;padding:8px 16px;font-weight:600}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.plain{border-color:transparent;padding-inline:8px;text-decoration:underline;text-underline-offset:3px}
+input:not([type=checkbox],[type=radio],[type=range]),select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 12px;font-size:16px}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;color:inherit;border:1.5px solid currentColor;border-radius:8px;background:none;padding:6px 12px;margin-right:12px;cursor:pointer}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}[hidden]{display:none!important}
+.gut{padding-inline:max(16px,min(5vw,48px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{display:flex;align-items:center;gap:16px;min-height:60px;background:var(--bg)}
+.hd{display:flex;align-items:center;gap:8px;flex:1}
+.hd b{font:700 18px/1.2 "Space Grotesk",Inter,sans-serif;margin-right:auto}
+nav{position:fixed;inset:auto 0 0 0;z-index:5;display:grid;grid-template-columns:repeat(6,1fr);background:var(--bg);border-top:1.5px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{display:grid;justify-items:center;gap:2px;padding:9px 2px 8px;min-height:60px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:500}
+nav a[aria-current]{color:var(--ink);font-weight:600;box-shadow:inset 0 4px 0 var(--ink)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#note{background:var(--soft);padding-block:10px;font-size:14px}
+@media(min-width:760px){body{padding-bottom:0}.bar{position:sticky;top:0;z-index:5}nav{position:static;display:flex;border:0;padding:0;order:-1}nav a{display:flex;align-items:center;gap:6px;padding:0 12px;font-size:15px}nav svg{width:20px;height:20px}.hd{justify-content:flex-end}.hd b{display:none}}
+</style>
+<div class="bar gut">
+  <div class="hd"><b>Loan and money tracker</b><button id="inst" data-a="install" hidden>Install app</button><button class="plain" data-a="back">Backup</button></div>
+  <nav aria-label="Sections">
+    <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg>Home</a>
+    <a href="#loans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18"/></svg>Loans</a>
+    <a href="#money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v15M3.500 15.500L7 19l3.500-3.500M17 20V5M13.500 8.500L17 5l3.500 3.500"/></svg>Money</a>
+    <a href="#trades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l3-4 3 2 5-6"/></svg>Trades</a>
+    <a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/></svg>Plan</a>
+    <a href="#emi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8.500 7h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg>EMI calc</a>
+  </nav>
+</div>
+<div id="note" class="gut" role="status" hidden></div>
+
+<style>
+.field{background:var(--field);color:var(--fink);padding-block:18px 26px;container-type:inline-size;transition:background .2s}
+.field.short{background:var(--short);color:var(--shink)}.field.short .fm{color:inherit}
+.fm{color:var(--fmute)}
+.mon{display:flex;align-items:center;gap:4px;margin:0 -10px 14px}
+.mon b{font:700 18px/1.2 "Space Grotesk",Inter,sans-serif}
+.mon button{border-color:transparent;font-size:22px;line-height:1;width:44px;padding:0}
+.mon .now{width:auto;font-size:14px;padding:0 10px;text-decoration:underline;margin-left:auto}
+.big{font-size:min(112px,calc(100cqw / var(--len,7) * 1.55));line-height:1;margin:2px 0 8px;letter-spacing:-.04em;white-space:nowrap}
+.seg{display:flex;gap:2px;height:40px;margin:20px 0 14px;border:1.5px solid currentColor;border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg i{display:block;min-width:3px}
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.key div{display:grid}.key span{display:flex;align-items:center;gap:6px;font-size:14px}
+.key b,.pair b{font:700 20px/1.25 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{flex:none;width:12px;height:12px;border-radius:3px;border:1.5px solid currentColor;display:inline-block}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.go button{flex:1 1 140px}
+.go .main{background:var(--fink);color:var(--field);border-color:var(--fink)}
+.band{padding-block:26px;border-top:1.5px solid var(--line)}.band:first-child{border:0}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:60px;border-bottom:1px solid var(--line);width:100%;padding:8px 0;text-align:left;font-weight:400}
+button.row{border-width:0 0 1px;border-radius:0;border-color:var(--line);grid-template-columns:minmax(0,1fr) auto}
+.row:last-child{border-bottom:0}.row b{font-weight:600;overflow-wrap:anywhere}.row small{display:block;color:var(--mute)}.row .amt{font-weight:600;white-space:nowrap}
+.tick{appearance:none;width:28px;height:28px;margin:8px 0;border:1.5px solid var(--ink);border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.tick:checked{background:var(--mint)}.tick:checked::after{content:"";width:7px;height:13px;border:solid #000;border-width:0 2.500px 2.500px 0;transform:translateY(-2px) rotate(45deg)}
+.late{color:var(--bad)!important}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0}.cat i{grid-column:1/-1;height:12px;border-radius:0 4px 4px 0;background:var(--spend);min-width:3px}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:14px}
+.six button{display:grid;gap:2px;justify-items:center;border:0;border-radius:8px;padding:8px 0;font-weight:500;font-size:13px}
+.six button[aria-pressed=true]{background:var(--soft);font-weight:600}
+.six .cols{display:flex;align-items:flex-end;gap:2px;height:150px;width:100%;justify-content:center;border-bottom:1.5px solid var(--ink)}
+.six .cols span{width:min(20px,34%);display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%}
+.six .cols i{border-radius:4px 4px 0 0;display:block}.six .cols i+i{border-radius:0}.six .e{background:var(--mint);box-shadow:inset 0 0 0 1px var(--eline)}
+.keyl{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}.keyl span{display:flex;align-items:center;gap:6px}
+@media(min-width:960px){.split{display:grid;grid-template-columns:5fr 6fr}.split>.field{min-height:calc(100dvh - 60px);padding-top:32px}.split .stick{position:sticky;top:92px}.band{padding-block:32px}}
+</style>
+<main>
+<section id="p-home" class="split">
+  <div class="field gut" id="hField"><div class="stick">
+    <div class="mon" data-mon></div>
+    <h1 class="s fm" id="hLab" style="font:500 16px/1.4 Inter,sans-serif;letter-spacing:0">Left this month</h1>
+    <p class="num big" id="hBig">₹0</p>
+    <p class="fm" id="hSub">Earnings minus EMIs and spending.</p>
+    <div class="seg" id="hSeg" role="img" aria-label="Split of the month's earnings"></div>
+    <div class="key" id="hKey"></div>
+    <div class="go"><button class="main" data-a="add" data-v="out">Add spending</button><button data-a="add" data-v="in">Add earning</button></div>
+  </div></div>
+  <div id="hSide"></div>
+</section>
+
+<style>
+.years{display:flex;align-items:flex-end;gap:3px;height:190px;margin-top:22px}
+.years div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-size:13px;text-align:center;white-space:nowrap}
+.years i{display:block;background:currentColor;border-radius:4px 4px 0 0;min-height:2px}
+.years span{overflow:visible;display:flex;justify-content:center;min-height:20px}
+.lo{border-bottom:1px solid var(--line)}
+button.lo{display:grid;width:100%;gap:8px;text-align:left;font-weight:400;border-width:0 0 1px;border-radius:0;border-color:var(--line);padding:18px 0}
+.lo .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.lo .top b{font:700 20px/1.2 "Space Grotesk",Inter,sans-serif;overflow-wrap:anywhere}
+.prog{height:12px;border-radius:6px;background:var(--soft);border:1.5px solid var(--ink);overflow:hidden}.prog i{display:block;height:100%;background:var(--ink)}
+.two{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
+</style>
+<section id="p-loans" class="split" hidden>
+  <div class="field gut"><div class="stick">
+    <h1 class="fm" style="font:500 16px/1.4 Inter,sans-serif;letter-spacing:0">You owe today</h1>
+    <p class="num big" id="lBig">₹0</p>
+    <p class="fm" id="lSub"></p>
+    <div class="years" id="lYears"></div>
+    <div class="go"><button class="main" data-a="loan">Add a loan</button></div>
+  </div></div>
+  <div class="gut"><div class="band" id="lList"></div></div>
+</section>
+
+<style>
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pair b{display:block;font-size:min(44px,calc(50cqw / var(--len,7) * 1.45));line-height:1.1;letter-spacing:-.03em}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative;display:inline-flex}.chips input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.chips span{display:flex;align-items:center;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:8px;font-size:15px}
+.chips input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chips input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.day{font-size:14px;font-weight:600;color:var(--mute);padding-top:18px}
+</style>
+<section id="p-money" class="split" hidden>
+  <div class="field gut"><div class="stick">
+    <div class="mon" data-mon></div>
+    <h1 hidden>Earnings and spending</h1>
+    <div class="pair" id="mPair"></div>
+    <div class="go"><button class="main" data-a="add" data-v="out">Add spending</button><button data-a="add" data-v="in">Add earning</button></div>
+  </div></div>
+  <div class="gut"><div class="band">
+    <div class="tools"><input id="q" type="search" placeholder="Search this month" aria-label="Search this month"><button id="csv" data-a="csv">Export</button></div>
+    <div class="chips" role="radiogroup" aria-label="Show"><label><input type="radio" name="flt" id="f0" value="" checked><span>All</span></label><label><input type="radio" name="flt" id="f1" value="in"><span>Earnings</span></label><label><input type="radio" name="flt" id="f2" value="out"><span>Spending</span></label><label><input type="radio" name="flt" id="f3" value="emi"><span>EMIs</span></label></div>
+    <div id="mList"></div>
+  </div></div>
+</section>
+
+<style>
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:0 12px;align-items:center;padding:10px 0}.sl label{font-weight:600}.sl input[type=range]{grid-column:1/-1}.sl small{display:block;color:var(--mute);font-weight:400}
+.sl input:not([type=range]){text-align:right;font-weight:600}
+.say{background:var(--soft);border-radius:8px;padding:14px 16px;margin-top:12px}
+</style>
+<section id="p-emi" class="split" hidden>
+  <div class="field gut"><div class="stick">
+    <h1 class="fm" style="font:500 16px/1.4 Inter,sans-serif;letter-spacing:0">EMI every month</h1>
+    <p class="num big" id="cBig">₹0</p>
+    <p class="fm" id="cSub"></p>
+    <div class="seg" id="cSeg" role="img" aria-label="Split of the total between loan and interest"></div>
+    <div class="key" id="cKey"></div>
+    <div class="go"><button class="main" data-a="calcloan">Save as my loan</button></div>
+  </div></div>
+  <div class="gut"><div class="band">
+    <h2>Try a loan</h2>
+    <div class="sl"><label for="cAmt">Loan amount <small id="cAmtW"></small></label><input id="cAmt" class="money" inputmode="decimal" value="5,00,000"><input type="range" id="cAmtR" min="4" max="7.7" step="0.01" aria-label="Loan amount slider"></div>
+    <div class="sl"><label for="cRate">Interest, % a year</label><input id="cRate" inputmode="decimal" value="10.5"><input type="range" id="cRateR" min="0" max="36" step="0.1" aria-label="Interest slider"></div>
+    <div class="sl"><label for="cN">Months <small id="cNW"></small></label><input id="cN" inputmode="numeric" value="60"><input type="range" id="cNR" min="3" max="360" step="1" aria-label="Months slider"></div>
+    <div class="sl"><label for="cX">Extra each month <small>Paid on top of the EMI</small></label><input id="cX" class="money" inputmode="decimal" placeholder="0"></div>
+    <p class="say" id="cSay"></p>
+  </div></div>
+</section>
+<style>
+.strip{display:flex;align-items:flex-end;gap:2px;height:110px;margin:22px 0 6px;border-bottom:1.5px solid currentColor}
+.strip i{flex:1;display:block;background:currentColor;border-radius:3px 3px 0 0}
+.stripl{display:flex;justify-content:space-between;font-size:13px}
+.scroll{overflow-x:auto}.links{display:flex;gap:8px;padding:20px 0 4px}.links button{flex:none;border-color:var(--line);font-weight:500;padding:6px 14px}
+.cal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:60px;border-bottom:1px solid var(--line);padding:6px 0}
+.cal b{font-weight:600;overflow-wrap:anywhere}.cal small{display:block;color:var(--mute)}
+.cal a{color:var(--ink);font-weight:600;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:3px;white-space:nowrap}
+.big2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;margin:14px 0 6px}
+.big2 span{display:block;font-size:14px;color:var(--mute)}.big2 b{display:block;font:700 26px/1.15 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.po{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.po .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.po b{font-weight:600}
+.track{position:relative;height:14px;background:var(--soft);border-radius:0 4px 4px 0}.track i{position:absolute;inset:0 auto 0 0;display:block;border-radius:0 4px 4px 0}
+.fy{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;margin:8px -10px 0}.fy b{font:700 18px/1.2 "Space Grotesk",Inter,sans-serif}.fy button{border-color:transparent;font-size:22px;line-height:1;width:44px;padding:0}.fy span{flex-basis:100%;padding-left:10px}
+.band h3{font-size:19px;margin:24px 0 6px}
+</style>
+<section id="p-plan" class="split" hidden>
+  <div class="field gut"><div class="stick">
+    <h1 class="fm" style="font:500 16px/1.4 Inter,sans-serif;letter-spacing:0">Due in the next 30 days</h1>
+    <p class="num big" id="pBig">₹0</p>
+    <p class="fm" id="pSub"></p>
+    <div class="strip" id="pStrip" role="img" aria-label="Amount due each day for the next 30 days"></div>
+    <div class="stripl fm" id="pStripL"></div>
+    <div class="go"><button class="main" data-a="add" data-v="out" data-rep="1">Add a bill</button><button data-a="ics">Calendar file</button></div>
+  </div></div>
+  <div class="gut">
+    <div class="links scroll"><button data-a="jump" data-v="pb1">Coming up</button><button data-a="jump" data-v="pb2">Payoff plan</button><button data-a="jump" data-v="pb3">Financial year</button></div>
+    <div class="band" id="pb1" style="border:0;padding-top:12px">
+      <div class="head"><h2>Coming up</h2><span class="mute s">Next 60 days</span></div>
+      <div id="dueList"></div>
+      <div class="sub" style="margin-top:22px"><h3 style="margin:0">Reminders in your calendar</h3>
+        <p class="s mute">Add each EMI and repeating bill to Google Calendar, or save one file for iPhone, Outlook or Samsung Calendar. The file reminds you at 9 AM the day before.</p>
+        <div id="calList"></div><button data-a="ics">Save calendar file</button></div>
+    </div>
+    <div class="band" id="pb2"><h2>Pay off your loans faster</h2>
+      <p class="mute" style="margin:6px 0 14px">Put a fixed extra amount toward your loans every month and see which one to clear first.</p>
+      <div class="f"><label for="poX">Extra every month in ₹</label><input id="poX" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+      <div class="chips" role="radiogroup" aria-label="Which loan gets the extra first" style="margin-top:12px"><label><input type="radio" name="how" id="how1" value="rate" checked><span>Highest interest first</span></label><label><input type="radio" name="how" id="how2" value="small"><span>Smallest balance first</span></label></div>
+      <label class="ck" style="margin-top:6px"><input type="checkbox" class="tick" id="poRoll" checked>When a loan is cleared, put its EMI toward the next one</label>
+      <div id="poOut"></div>
+    </div>
+    <div class="band" id="pb3"><h2>Financial year</h2>
+      <div class="fy" id="fyNav"></div>
+      <div class="big2" id="fyTiles"></div>
+      <h3>Loan payments</h3><div class="scroll" id="fyLoans"></div><p class="s mute" id="fyNote" style="margin-top:8px"></p>
+      <h3>Spending by category</h3><div id="fyCats"></div>
+    </div>
+  </div>
+</section>
+<style>
+.tb{position:relative;display:flex;gap:2px;height:140px;margin:22px 0 6px}
+.tb::after{content:"";position:absolute;left:0;right:0;top:var(--z,50%);border-top:1.5px solid currentColor}
+.tb>div{flex:1;display:flex;flex-direction:column}.tb>div>span:first-child{height:var(--z,50%);display:flex;align-items:flex-end}.tb>div>span:last-child{flex:1;display:flex;align-items:flex-start}
+.tb i{display:block;width:100%;background:currentColor;border-radius:3px 3px 0 0}.tb i.neg{background:var(--bad);border-radius:0 0 3px 3px}
+.tfil{display:grid;gap:12px;padding:20px 0 4px}
+button.sr{display:grid;gap:6px;width:100%;text-align:left;font-weight:400;border-width:0 0 1px;border-radius:0;border-color:var(--line);padding:14px 0}
+.sr .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.sr b{font-weight:600;overflow-wrap:anywhere}.sr small{color:var(--mute)}
+.dv{position:relative;height:12px;background:var(--soft)}.dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1.5px solid var(--ink)}
+.dv i{position:absolute;top:0;bottom:0;display:block;background:var(--ink)}.dv i.neg{background:var(--bad)}
+.row .tnote{font-style:italic}
+.db0{display:grid;gap:16px}
+textarea{width:100%;min-height:72px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 12px;font:inherit;font-size:16px;resize:vertical}
+</style>
+<section id="p-trades" class="split" hidden>
+  <div class="field gut" id="trField"><div class="stick">
+    <div class="mon" data-mon id="trMon"></div><div class="mon" id="trFy" hidden></div>
+    <h1 class="fm" id="trLab" style="font:500 16px/1.4 Inter,sans-serif;letter-spacing:0">Net P&amp;L</h1>
+    <p class="num big" id="trBig">₹0</p>
+    <p class="fm" id="trSub"></p>
+    <div class="tb" id="trBars" role="img" aria-label="Profit and loss by day"></div>
+    <div class="stripl fm" id="trBarsL"></div>
+    <div class="go"><button class="main" data-a="trade">Log a trade</button></div>
+  </div></div>
+  <div class="gut">
+    <div class="tfil">
+      <div class="chips" role="radiogroup" aria-label="Period"><label><input type="radio" name="tper" id="trM" value="m" checked><span>Month</span></label><label><input type="radio" name="tper" id="trY" value="y"><span>Financial year</span></label><label><input type="radio" name="tper" id="trA" value="a"><span>All time</span></label></div>
+      <div class="g2"><select id="trAcc" aria-label="Live or paper trades"><option value="">Live and paper</option><option value="live">Live only</option><option value="paper">Paper only</option></select><select id="trStrat" aria-label="Strategy"><option value="">All strategies</option></select></div>
+    </div>
+    <div class="band" id="trEmpty" style="border:0" hidden><h2>Your trade diary</h2>
+      <p class="mute" style="margin:8px 0 16px">Log each trade with its strategy to see your win rate, profit factor and drawdown, and which strategies make or lose money. Mark bot or practice trades as paper to keep them apart.</p>
+      <button class="main" data-a="trade">Log your first trade</button></div>
+    <div id="trMain">
+      <div class="band" style="border:0;padding-top:16px"><h2>Results</h2><div class="big2" id="trTiles"></div></div>
+      <div class="band"><h2>By strategy</h2><p class="s mute" style="margin-top:4px">Tap a strategy to see only its trades and numbers.</p><div id="trStrats"></div></div>
+      <div class="band"><h2 style="margin-bottom:10px">Trades</h2>
+        <div class="tools"><input id="trQ" type="search" placeholder="Search symbol, strategy or note" aria-label="Search trades"><button id="tcsvB" data-a="tcsv">Export</button></div>
+        <div class="chips" role="radiogroup" aria-label="Show"><label><input type="radio" name="trf" id="trF0" value="" checked><span>All</span></label><label><input type="radio" name="trf" id="trF1" value="w"><span>Wins</span></label><label><input type="radio" name="trf" id="trF2" value="l"><span>Losses</span></label></div>
+        <div id="trList"></div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border-radius:16px 16px 0 0;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+@media(min-width:760px){dialog{margin:auto;border-radius:16px}}
+.dh{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 8px 8px 20px;background:var(--bg)}
+.dh button{border:0;font-size:26px;line-height:1;width:48px;padding:0;font-weight:400}
+.db{padding:4px 20px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:16px}
+.f{display:grid;gap:6px}.f>label,.f>b{font-weight:600;font-size:15px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+#eAmt{font:700 34px/1.2 "Space Grotesk",Inter,sans-serif;min-height:64px}
+.ck{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+.tn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.tn select{width:auto}
+.calc{background:var(--soft)!important;border:1.5px dashed var(--ink)!important}.calc::placeholder{color:var(--ink);opacity:1;font-weight:700}.wo{font-weight:500;color:var(--mute)}
+.err{color:var(--bad);font-weight:600;font-size:15px}.err:empty{display:none}
+.acts{display:flex;gap:10px}.acts .main{flex:1}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.facts span{display:block;font-size:14px;color:var(--mute)}.facts b{font:700 20px/1.25 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.sub{border-top:1.5px solid var(--line);padding-top:18px;display:grid;gap:12px}.sub h3{font-size:19px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:9px 0 9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;padding-left:0}th{font-weight:600;color:var(--mute)}
+.now td{background:var(--soft);font-weight:600}
+#toast{z-index:20;position:fixed;inset:auto 0 calc(84px + env(safe-area-inset-bottom,0px)) 0;margin:0 auto;width:min(440px,calc(100% - 32px));border:0;border-radius:8px;background:var(--ink);color:var(--bg);padding:6px 8px 6px 16px;font-weight:500}
+#toast>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}#toast button{border:0;text-decoration:underline}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+
+<dialog id="dEntry" aria-labelledby="eT"><form id="eForm" novalidate>
+  <div class="dh"><h2 id="eT">Add spending</h2><button type="button" data-a="close" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="chips" role="radiogroup" aria-label="Kind"><label><input type="radio" name="et" id="eOut" value="out" checked><span>Spending</span></label><label><input type="radio" name="et" id="eIn" value="in"><span>Earning</span></label></div>
+    <div class="f"><label for="eAmt">Amount in ₹</label><input id="eAmt" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+    <div class="f"><b>Category</b><div class="chips" id="eCats" role="radiogroup" aria-label="Category"></div></div>
+    <div class="g2"><div class="f"><label for="eDate">Date</label><input id="eDate" type="date"></div><div class="f"><label for="eNote">Note</label><input id="eNote" maxlength="80" autocomplete="off" placeholder="Optional"></div></div>
+    <div class="f" id="eRepW"><label for="eEvery">Repeats</label><select id="eEvery"><option value="0">Doesn't repeat</option><option value="1">Every month</option><option value="3">Every 3 months</option><option value="6">Every 6 months</option><option value="12">Every year</option></select></div>
+    <div class="f" id="eScopeW" hidden><label for="eScope" id="eScopeL">This repeats. Change it for</label><select id="eScope"><option value="later">This month and later</option><option value="one">This month only</option><option value="all">Every month</option></select></div>
+    <p class="err" id="eErr" role="alert"></p>
+    <div class="acts"><button class="main">Save</button><button type="button" id="eDel" data-a="edel">Delete</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="dLoan" aria-labelledby="nT"><form id="nForm" novalidate>
+  <div class="dh"><h2 id="nT">Add a loan</h2><button type="button" data-a="close" aria-label="Close">×</button></div>
+  <div class="db">
+    <p class="s mute">Loan already running? Enter today's balance, the EMIs left and your next EMI date.</p>
+    <div class="f"><label for="nName">Loan name</label><input id="nName" list="nNames" maxlength="40" autocomplete="off" placeholder="Home loan"><datalist id="nNames"><option>Home loan<option>Car loan<option>Bike loan<option>Personal loan<option>Education loan<option>Gold loan<option>Credit card EMI<option>Phone EMI</datalist></div>
+    <div class="g2"><div class="f"><label for="nAmt">Loan amount in ₹<span class="wo" hidden>, worked out</span></label><input id="nAmt" class="money" inputmode="decimal" autocomplete="off"></div><div class="f"><label for="nEmi">EMI in ₹<span class="wo" hidden>, worked out</span></label><input id="nEmi" class="money" inputmode="decimal" autocomplete="off"></div></div>
+    <div class="g2"><div class="f"><label for="nRate">Interest, % a year<span class="wo" hidden>, worked out</span></label><input id="nRate" inputmode="decimal" autocomplete="off"></div><div class="f"><label for="nN">Tenure<span class="wo" hidden>, worked out</span></label><div class="tn"><input id="nN" inputmode="decimal" autocomplete="off"><select id="nU" aria-label="Tenure counted in"><option value="1">months</option><option value="12">years</option></select></div></div></div>
+    <p class="s mute" style="margin-top:-6px">Fill in any three. Leave the one you don't know empty and it's worked out as you type.</p>
+    <div class="g2"><div class="f"><label for="nFirst">First EMI date</label><input id="nFirst" type="date"></div><div class="f"><label for="nFlat">Interest type</label><select id="nFlat"><option value="">Reducing balance</option><option value="1">Flat rate</option></select></div></div>
+    <p class="say" id="nSay" role="status"></p>
+    <p class="err" id="nErr" role="alert"></p>
+    <div class="acts"><button class="main">Save loan</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="dView" aria-labelledby="vT">
+  <div class="dh"><h2 id="vT">Loan</h2><button type="button" data-a="close" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="facts" id="vFacts"></div>
+    <div><div class="prog"><i id="vProg"></i></div><p class="s mute" id="vNote" style="margin-top:8px"></p></div>
+    <div class="acts"><button data-a="editloan" style="flex:1">Edit</button><button data-a="delloan" style="flex:1">Delete</button></div>
+    <div class="sub"><h3>What if you pay extra?</h3>
+      <div class="g2"><div class="f"><label for="vX">Extra every month</label><input id="vX" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></div><div class="f"><label for="vL">One time, today</label><input id="vL" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></div></div>
+      <p class="say" id="vSay" role="status"></p></div>
+    <form class="sub" id="pForm" novalidate><h3>Part payments made</h3>
+      <div id="vPre"></div>
+      <div class="g2"><div class="f"><label for="pAmt">Amount in ₹</label><input id="pAmt" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></div><div class="f"><label for="pDate">Paid on</label><input id="pDate" type="date"></div></div>
+      <p class="err" id="pErr" role="alert"></p><button>Record part payment</button></form>
+    <div class="sub"><div class="head" style="margin:0"><h3>Payment schedule</h3><select id="vBy" aria-label="Group schedule" style="width:auto"><option value="y">By year</option><option value="m">By month</option></select></div>
+      <div class="scroll" style="overflow-x:auto" id="vTab"></div></div>
+  </div>
+</dialog>
+<dialog id="dTrade" aria-labelledby="trT"><form id="tForm" novalidate>
+  <div class="dh"><h2 id="trT">Log a trade</h2><button type="button" data-a="close" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="chips" role="radiogroup" aria-label="Account"><label><input type="radio" name="tacc" id="tLive" value="live" checked><span>Live</span></label><label><input type="radio" name="tacc" id="tPaper" value="paper"><span>Paper</span></label></div>
+    <div class="g2"><div class="f"><label for="tDate">Date</label><input id="tDate" type="date"></div><div class="f"><label for="tSym">Symbol</label><input id="tSym" list="tSyms" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="NIFTY 24500 CE"><datalist id="tSyms"></datalist></div></div>
+    <div class="f"><label for="tStrat">Strategy</label><input id="tStrat" list="tStrats" maxlength="40" autocomplete="off" placeholder="ORB"><datalist id="tStrats"></datalist></div>
+    <div class="f"><b>Enter</b><div class="chips" role="radiogroup" aria-label="How to enter the trade"><label><input type="radio" name="tmode" id="tModePx" value="px" checked><span>Prices</span></label><label><input type="radio" name="tmode" id="tModePnl" value="pnl"><span>Just the P&amp;L</span></label></div></div>
+    <div id="tPx" class="db0">
+      <div class="chips" role="radiogroup" aria-label="Side"><label><input type="radio" name="tside" id="tBuy" value="buy" checked><span>Bought first</span></label><label><input type="radio" name="tside" id="tSell" value="sell"><span>Sold first</span></label></div>
+      <div class="g2"><div class="f"><label for="tEntry">Entry price</label><input id="tEntry" inputmode="decimal" autocomplete="off"></div><div class="f"><label for="tExit">Exit price</label><input id="tExit" inputmode="decimal" autocomplete="off"></div></div>
+      <div class="g2"><div class="f"><label for="tQty">Quantity</label><input id="tQty" inputmode="numeric" autocomplete="off"></div><div class="f"><label for="tChg">Charges in ₹</label><input id="tChg" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></div></div>
+      <small class="mute" style="margin-top:-8px">Quantity is the total (lots × lot size). Charges are brokerage and taxes for the whole trade.</small>
+    </div>
+    <div id="tPn" class="db0" hidden>
+      <div class="chips" role="radiogroup" aria-label="Result"><label><input type="radio" name="tres" id="tProfit" value="p" checked><span>Profit</span></label><label><input type="radio" name="tres" id="tLoss" value="l"><span>Loss</span></label></div>
+      <div class="f"><label for="tAmt">Amount in ₹, after charges</label><input id="tAmt" class="money" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="f"><label for="tNote">Note</label><textarea id="tNote" maxlength="300" rows="2" placeholder="Why you took it, what went right or wrong"></textarea></div>
+    <p class="say" id="tSay" role="status"></p>
+    <p class="err" id="tErr" role="alert"></p>
+    <div class="acts"><button class="main">Save trade</button><button type="button" id="tDel" data-a="tdel">Delete</button></div>
+  </div>
+</form></dialog>
+<dialog id="dBack" aria-labelledby="bT">
+  <div class="dh"><h2 id="bT">Backup</h2><button type="button" data-a="close" aria-label="Close">×</button></div>
+  <div class="db">
+    <p class="mute s">A backup file keeps your loans and entries safe, and moves them between this tablet app and the app in Claude. Your data stays on this device, so save a backup now and then.</p>
+        <div class="acts"><button class="main" data-a="backup" id="bSave">Save backup file</button><button data-a="csv" id="bCsv">Export CSV</button></div>
+    <div class="sub"><h3>Restore a backup</h3>
+      <div class="f"><label for="bFile">Backup file</label><input type="file" id="bFile" accept=".json,application/json"></div>
+      <p class="say" id="bInfo" hidden></p><p class="err" id="bErr" role="alert"></p>
+      <button class="main" id="bGo" data-a="restore" hidden>Replace with this backup</button></div>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden><div><span id="tMsg"></span><button id="tUndo" data-a="undo">Undo</button></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS={out:['Food','Groceries','Rent','Bills','Travel and fuel','Shopping','Family','Health','Education','Subscriptions','Investment','Trading loss','Other'],in:['Salary','Freelance','Business','Trading','Interest','Rent received','Gift','Other']};
+
+/* ---------- numbers and dates ---------- */
+const inr=n=>(Math.round(n)<0?'−':'')+'₹'+Math.abs(Math.round(n)).toLocaleString('en-IN');
+const comp=n=>{const a=Math.abs(n),s=n<0?'−':'',f=(x,u)=>s+(x>=100?Math.round(x):+x.toFixed(1))+u;return a>=99.95e5?f(a/1e7,'Cr'):a>=99950?f(a/1e5,'L'):a>=1000?f(a/1e3,'k'):s+Math.round(a)};
+const num=v=>{const x=parseFloat(String(v).replace(/[^\d.]/g,''));return isFinite(x)?x:0};
+const grp=n=>n?n.toLocaleString('en-IN',{maximumFractionDigits:2}):'';
+const p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const ym=d=>d.slice(0,7);
+const dim=(y,m)=>new Date(y,m,0).getDate();
+const addYm=(m,k)=>{const t=+m.slice(0,4)*12+ +m.slice(5,7)-1+k;return String(Math.floor(t/12)).padStart(4,'0')+'-'+p2(t%12+1)};
+const onDay=(m,day)=>m+'-'+p2(Math.min(day,dim(+m.slice(0,4),+m.slice(5,7))));
+const addM=(d,k)=>onDay(addYm(ym(d),k),+d.slice(8));
+const jd=d=>new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)||1);
+const days=(a,b)=>Math.round((jd(b)-jd(a))/864e5);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const mShort=m=>MON[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const mLong=m=>MONL[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const dShort=d=>+d.slice(8)+' '+MON[+d.slice(5,7)-1];
+const dLong=d=>dShort(d)+' '+d.slice(0,4);
+const span=n=>{const y=Math.floor(n/12),m=n%12;return [y?y+(y>1?' years':' year'):'',m||!y?m+(m===1?' month':' months'):''].filter(Boolean).join(' ')};
+const okDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&+d.slice(0,4)>1970&&+d.slice(0,4)<2100;
+
+/* ---------- loan maths ---------- */
+const emiOf=(P,r,n)=>r>1e-9?P*r/(1-(1+r)**(-n)):P/n; // r is the monthly rate
+function solveRate(P,emi,n){if(emi*n<=P)return 0;let a=0,b=1;for(let i=0;i<80;i++){const c=(a+b)/2;emiOf(P,c,n)>emi?b=c:a=c}return (a+b)/2}
+function terms(l){ // -> {emi, r} or {err}
+  const P=l.amt,n=l.n;
+  if(l.rate==null){if(!l.emi)return{err:'Enter the interest rate, or the EMI your bank charges.'};
+    if(l.emi*n<P-1)return{err:'EMI × months comes to '+inr(l.emi*n)+', less than the loan. Check the EMI or tenure.'};return{emi:l.emi,r:solveRate(P,l.emi,n)}}
+  if(l.flat){const e=l.emi||Math.round(P*(1+l.rate*n/1200)/n);if(e*n<P-1)return{err:'That EMI is too low to repay the loan in '+n+' months.'};return{emi:e,r:solveRate(P,e,n)}}
+  const r=l.rate/1200;
+  if(l.emi&&l.emi<=P*r)return{err:'The first month\'s interest is '+inr(P*r)+'. The EMI has to be more than that.'};
+  return{emi:l.emi||Math.max(1,Math.round(emiOf(P,r,n))),r};
+}
+const memo=new Map();
+function plan(l,extra=0,lump=null){
+  const key=JSON.stringify([l.amt,l.rate,l.flat,l.n,l.first,l.emi,l.pre,extra,lump]);
+  if(memo.has(key))return memo.get(key);
+  const t=terms(l);if(t.err)return t;
+  const pre=[...(l.pre||[]),...(lump?[lump]:[])].sort((a,b)=>a.date<b.date?-1:1);
+  let bal=l.amt,pi=0,prev=addM(l.first,-1),ti=0;const rows=[],from=today();
+  for(let i=0;i<720&&bal>.5;i++){
+    const d=addM(l.first,i),open=bal;let int=open*t.r,cut=0;
+    while(pi<pre.length&&pre[pi].date<=d){const a=Math.min(pre[pi].amt,bal);bal-=a;cut+=a;
+      const left=pre[pi].date>prev?days(pre[pi].date,d)/Math.max(1,days(prev,d)):1;int-=a*t.r*Math.min(1,left);pi++}
+    int=Math.max(0,int);
+    let pay=t.emi+(d>from?extra:0);
+    if(pay>=bal+int||(bal+int-pay<t.emi*.06&&i>=l.n-1))pay=bal+int;
+    const prin=pay-int;bal=Math.max(0,bal-prin);ti+=int;
+    rows.push({d,pay,int,prin,cut,bal});prev=d;
+  }
+  const out={emi:t.emi,r:t.r,rows,int:ti,end:rows.length?rows[rows.length-1].d:l.first};
+  if(memo.size>300)memo.clear();memo.set(key,out);return out;
+}
+const isPaid=(l,r)=>r.d<=today()||!!(l.paid&&l.paid[ym(r.d)]);
+function status(l){
+  const p=plan(l);if(p.err)return null;
+  let k=-1;p.rows.forEach((r,i)=>{if(isPaid(l,r)&&i===k+1)k=i});
+  const last=k<0?null:p.rows[k],since=last?last.d:'';
+  const late=(l.pre||[]).filter(x=>x.date>since&&x.date<=today()).reduce((s,x)=>s+x.amt,0);
+  const owe=Math.max(0,(last?last.bal:l.amt)-late),rest=p.rows.slice(k+1);
+  return{p,owe,k:k+1,rest,next:rest[0],toInt:rest.reduce((s,r)=>s+r.int,0),paidInt:p.int-rest.reduce((s,r)=>s+r.int,0),done:Math.min(1,1-owe/l.amt)};
+}
+
+/* ---------- saved data ---------- */
+const S={items:new Map(),ready:false,mode:'load',sel:ym(today()),tab:'home',docs:new Set(),last:null};
+let undo=null;
+const newId=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const LS='loan-money-tracker-v1';
+function commit(ops,msg,canUndo=true){
+  if(!S.ready){toast('Your saved data is still loading. Try again in a moment.');return false}
+  for(const{b,a}of ops){if(b)S.items.delete(b.id);if(a)S.items.set(a.id,a)}
+  if(S.mode==='local'){try{localStorage.setItem(LS,JSON.stringify([...S.items.values()]))}catch{note('Storage is full or blocked, so the last change wasn\'t kept.')}}
+  undo=canUndo?ops.map(o=>({b:o.a,a:o.b})):null;
+  if(msg)toast(msg,!!undo);
+  render();return true;
+}
+const note=t=>{$('note').textContent=t||'';$('note').hidden=!t};
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function loadLocal(){S.items=new Map();for(const o of JSON.parse(localStorage.getItem(LS)||'[]'))if(o?.id)S.items.set(o.id,o)}
+function boot(){
+  S.mode='local';
+  try{loadLocal();localStorage.setItem(LS+'t','1')}catch{note('This browser is blocking storage, so nothing you add will be kept.')}
+  S.ready=true;render();
+  try{navigator.storage?.persist?.()}catch{}
+  addEventListener('storage',e=>{if(e.key===LS){try{loadLocal()}catch{}render()}});
+  const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(!app&&IOS&&!S.items.size)note('To install: tap the Share button, then Add to Home Screen.');
+  if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+let bip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>{bip=null;$('inst').hidden=true;note('')});
+async function install(){if(!bip)return;$('inst').hidden=true;bip.prompt();try{await bip.userChoice}catch{}bip=null}
+
+/* ---------- a month ---------- */
+const loans=()=>[...S.items.values()].filter(o=>o.k==='loan').sort((a,b)=>a.first<b.first?-1:1);
+const mdiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
+const everyTxt=o=>({1:'every month',3:'every 3 months',6:'every 6 months',12:'every year'})[o.every||1];
+function entries(m){
+  const out=[];
+  for(const o of S.items.values()){if(o.k!=='item')continue;
+    if(!o.rep){if(ym(o.date)===m)out.push({o,date:o.date})}
+    else if(ym(o.date)<=m&&(!o.until||o.until>=m)&&!(o.skip||[]).includes(m)&&!(mdiff(ym(o.date),m)%(o.every||1)))out.push({o,date:onDay(m,+o.date.slice(8))})}
+  return out;
+}
+function dues(m){
+  const out=[];
+  for(const l of loans()){const p=plan(l);if(p.err)continue;
+    const r=p.rows.find(r=>ym(r.d)===m);if(r)out.push({l,date:r.d,amt:r.pay,r});
+    for(const x of l.pre||[])if(ym(x.date)===m)out.push({l,date:x.date,amt:x.amt,part:1})}
+  return out.sort((a,b)=>a.date<b.date?-1:1);
+}
+function sum(m){let e=0,s=0;for(const{o}of entries(m))o.type==='in'?e+=o.amt:s+=o.amt;
+  const d=dues(m).reduce((t,x)=>t+x.amt,0);return{e,s,d,left:e-s-d}}
+
+/* ---------- drawing ---------- */
+const setBig=(el,t)=>{el.textContent=t;el.style.setProperty('--len',Math.max(6,t.length))};
+const seg=a=>{const t=a.reduce((s,x)=>s+x[0],0);return t?a.filter(x=>x[0]>0).map(x=>`<i style="flex:${x[0]/t} 0 0;background:var(--${x[1]})"></i>`).join(''):''};
+const key=a=>a.map(x=>`<div><span class="fm">${x[1]?`<i class="sw" style="background:var(--${x[1]})"></i>`:''}${x[2]}</span><b>${inr(x[0])}</b></div>`).join('');
+function drawMon(){
+  const now=ym(today());
+  for(const el of document.querySelectorAll('[data-mon]'))el.innerHTML=`<button data-a="mon" data-v="-1" aria-label="Previous month">‹</button><b>${mLong(S.sel)}</b><button data-a="mon" data-v="1" aria-label="Next month">›</button>${S.sel!==now?'<button class="now" data-a="mon" data-v="0">This month</button>':''}`;
+}
+function drawHome(){
+  const m=S.sel,x=sum(m),now=ym(today()),short=x.left<0;
+  $('hField').classList.toggle('short',short);
+  $('hLab').textContent=short?'Short by':m===now?'Left this month':'Left in '+mLong(m);
+  setBig($('hBig'),inr(Math.abs(x.left)));
+  const end=onDay(m,31),rem=days(today(),end)+1;
+  $('hSub').textContent=short?'EMIs and spending are more than you earned.':!x.e?'Earnings minus EMIs and spending.':m===now?`${inr(x.left/rem)} a day until ${dShort(end)}`:`From ${inr(x.e)} earned`;
+  $('hSeg').innerHTML=seg([[x.d,'emi'],[x.s,'spend'],[Math.max(0,x.left),'left']]);
+  $('hKey').innerHTML=key([[x.e,'','Earned'],[x.d,'emi','EMIs'],[x.s,'spend','Spent']]);
+  if(!S.items.size){$('hSide').innerHTML=S.ready?`<div class="band gut"><h2>Set it up in three steps</h2><button class="row" data-a="add" data-v="in" data-rep="1"><span><b>Add your salary or other earning</b><small>Mark it as repeating and it fills in every month</small></span><span aria-hidden="true">→</span></button><button class="row" data-a="loan"><span><b>Add each loan</b><small>EMI, balance and end date get worked out</small></span><span aria-hidden="true">→</span></button><button class="row" data-a="add" data-v="out"><span><b>Add what you spend</b><small>Rent and bills can repeat too</small></span><span aria-hidden="true">→</span></button></div>`:`<div class="band gut"><p class="mute">Loading your saved data…</p></div>`;return}
+  const D=dues(m),t=today();
+  const due=D.map(({l,date,amt,part})=>{const ok=part||l.paid?.[m],n=days(t,date);
+    const when=part?'Part payment on '+dShort(date):ok?'Paid':n<0?`Was due ${dShort(date)}. Tick when paid`:n===0?'Due today':n===1?'Due tomorrow':`Due ${dShort(date)}`+(n<32?`, in ${n} days`:'');
+    return `<div class="row">${part?'<span></span>':`<input type="checkbox" class="tick" id="pd-${esc(l.id)}" data-pay="${esc(l.id)}" ${ok?'checked':''} aria-label="${esc(l.name)} EMI paid">`}<span><b>${esc(l.name)}</b><small class="${!ok&&n<0?'late':''}">${when}</small></span><span class="amt">${inr(amt)}</span></div>`}).join('');
+  const pc=x.e?Math.round(x.d/x.e*100):0;
+  const cats={};for(const{o}of entries(m))if(o.type==='out')cats[o.cat]=(cats[o.cat]||0)+o.amt;
+  const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]),top=cl[0]?.[1]||1;
+  // six months: end at the chosen month, but never start before the first month with data
+  let first='9999-99';for(const o of S.items.values()){const f=ym(o.k==='loan'?o.first:o.date);if(f<first)first=f}
+  let st=addYm(m,-5);if(first>st)st=first>m?m:first;
+  const six=[0,1,2,3,4,5].map(i=>addYm(st,i)).map(k=>({k,...sum(k)})),mx=Math.max(1,...six.map(v=>Math.max(v.e,v.d+v.s))),h=v=>v/mx*100+'%';
+  $('hSide').innerHTML=`<div class="band gut"><div class="head"><h2>EMIs this month</h2>${D.length?`<b class="amt">${inr(x.d)}</b>`:''}</div>${due||'<p class="mute">No EMI due in '+mLong(m)+'.</p>'}${x.d&&x.e?`<p class="say">EMIs take <b>${pc}%</b> of what you earned. ${pc>50?'That is high: many lenders stop at about 50%.':'Many lenders stop at about 50%.'}</p>`:''}</div>
+  <div class="band gut"><h2>Where it was spent</h2>${cl.length?cl.map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><b class="amt">${inr(v)}</b><i style="width:${v/top*100}%"></i></div>`).join(''):'<p class="mute" style="margin-top:8px">No spending in '+mLong(m)+' yet.</p>'}</div>
+  <div class="band gut"><h2>Month by month</h2><div class="keyl" style="margin-top:8px"><span><i class="sw" style="background:var(--mint)"></i>Earned</span><span><i class="sw" style="background:var(--emi)"></i>EMIs</span><span><i class="sw" style="background:var(--spend)"></i>Spent</span></div>
+  <div class="six">${six.map(v=>`<button data-a="pick" data-v="${v.k}" aria-pressed="${v.k===m}" title="${mLong(v.k)}: earned ${inr(v.e)}, EMIs ${inr(v.d)}, spent ${inr(v.s)}" aria-label="${mLong(v.k)}: earned ${inr(v.e)}, EMIs ${inr(v.d)}, spent ${inr(v.s)}, left ${inr(v.left)}"><span class="cols"><span><i class="e" style="height:${h(v.e)}"></i></span><span><i style="height:${h(v.s)};background:var(--spend)"></i><i style="height:${h(v.d)};background:var(--emi)"></i></span></span><span>${MON[+v.k.slice(5)-1]}</span><span class="amt ${v.left<0?'late':'mute'}">${comp(v.left)}</span></button>`).join('')}</div>
+  <p class="s mute" style="margin-top:8px">The figure under each month is what's left.${six[5].k>now?' Months after '+MON[+now.slice(5)-1]+' show repeating entries and EMIs only.':''}</p></div>`;
+}
+function drawLoans(){
+  const L=loans().map(l=>({l,s:status(l)})).filter(x=>x.s),owe=L.reduce((t,x)=>t+x.s.owe,0),open=L.filter(x=>x.s.owe>.5);
+  setBig($('lBig'),inr(owe));
+  const end=open.reduce((e,x)=>x.s.p.end>e?x.s.p.end:e,''),ti=open.reduce((t,x)=>t+x.s.toInt,0);
+  $('lSub').textContent=open.length?`Loan free in ${mShort(ym(end))}, with ${inr(ti)} interest still to pay`:L.length?'Every loan is paid off.':'Add a loan to see the balance fall year by year.';
+  if(open.length){
+    const y0=+today().slice(0,4),y1=+end.slice(0,4),ys=[];
+    for(let y=y0;y<=y1;y++)ys.push([y,open.reduce((t,{l,s})=>{const r=s.p.rows.filter(r=>r.d<=y+'-12-31').pop();return t+(r?Math.min(r.bal,s.owe):s.owe)},0)]);
+    const mx=Math.max(owe,1),all=[['Now',owe],...ys],ev=Math.ceil(all.length/6);
+    $('lYears').innerHTML=all.map(([y,v],i)=>{const on=i===0||i===all.length-1||(i%ev===0&&all.length-1-i>=ev/2);return `<div title="${y==='Now'?'Now':'End of '+y}: ${inr(v)}"><span>${on?comp(v):''}</span><i style="height:${v/mx*76}%"></i><span>${on?y:''}</span></div>`}).join('');$('lYears').hidden=false;
+  }else $('lYears').hidden=true;
+  const hi=open.length>1?open.reduce((a,b)=>b.s.p.r>a.s.p.r?b:a):null;
+  $('lList').innerHTML=`<div class="head"><h2>Your loans</h2>${open.length?`<span class="mute s">${inr(open.reduce((t,x)=>t+x.s.p.emi,0))} EMI a month</span>`:''}</div>`+(L.length?L.map(({l,s})=>`<button class="lo" data-a="view" data-v="${esc(l.id)}"><span class="top"><b>${esc(l.name)}</b><b class="num">${inr(s.owe)}</b></span><span class="prog" role="img" aria-label="${Math.round(s.done*100)}% repaid"><i style="width:${s.done*100}%"></i></span><span class="two"><span>${Math.round(s.done*100)}% repaid</span><span>${s.next?inr(s.p.emi)+' a month until '+mShort(ym(s.p.end)):'Paid off'}</span></span></button>`).join('')+(hi?`<p class="say"><b>${esc(hi.l.name)}</b> has the highest rate, ${+(hi.s.p.r*1200).toFixed(2)}%. Extra payments save the most interest there.</p>`:''):`<p class="mute">${S.ready?'No loans yet. You need the amount, rate, tenure and first EMI date.':'Loading your saved data…'}</p>`);
+}
+function rowsFor(m){
+  return[...entries(m).map(({o,date})=>({id:o.id,date,t:o.type,name:o.note||o.cat,sub:(o.note?o.cat:'')+(o.rep?(o.note?', ':'')+everyTxt(o):''),amt:o.amt,cat:o.cat,note:o.note,rep:o.rep})),
+    ...dues(m).map(d=>({lid:d.l.id,date:d.date,t:'emi',name:d.l.name,sub:d.part?'Part payment':'EMI',amt:d.amt,cat:d.part?'Part payment':'EMI',note:d.l.name}))].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+}
+function drawMoney(){
+  const x=sum(S.sel),q=$('q').value.trim().toLowerCase(),f=document.querySelector('[name=flt]:checked').value,a=inr(x.e),b=inr(x.s+x.d),len=Math.max(7,a.length,b.length);
+  $('mPair').style.setProperty('--len',len);
+  $('mPair').innerHTML=`<div><span class="fm">Earned</span><b>${a}</b></div><div><span class="fm">Went out, with EMIs</span><b>${b}</b></div>`;
+  const all=rowsFor(S.sel),R=all.filter(r=>(!f||r.t===f)&&(!q||(r.name+' '+r.cat+' '+Math.round(r.amt)).toLowerCase().includes(q)));
+  let d='';
+  $('mList').innerHTML=R.map(r=>{const hd=r.date!==d?`<div class="day">${dShort(r.date)}${r.date===today()?', today':''}</div>`:'';d=r.date;
+    return hd+`<button class="row" data-a="${r.lid?'view':'edit'}" data-v="${esc(r.lid||r.id)}"><span><b>${esc(r.name)}</b>${r.sub?`<small>${esc(r.sub)}</small>`:''}</span><span class="amt">${r.t==='in'?'+':'−'}${inr(r.amt)}</span></button>`}).join('')||`<p class="mute" style="padding-top:18px">${!S.ready?'Loading your saved data…':all.length?'Nothing matches.':'Nothing in '+mLong(S.sel)+' yet.'}</p>`;
+}
+const calc=()=>({k:'loan',name:'',amt:Math.min(num($('cAmt').value),1e10),rate:Math.min(num($('cRate').value),100),flat:false,n:Math.min(480,Math.max(1,Math.round(num($('cN').value))||1)),first:addM(today(),1),emi:null,pre:[]});
+function drawCalc(){
+  const l=calc();$('cAmtR').value=Math.log10(Math.max(1e4,l.amt));$('cRateR').value=l.rate;$('cNR').value=l.n;
+  $('cAmtW').textContent=l.amt>=1e5?(l.amt>=1e7?+(l.amt/1e7).toFixed(2)+' crore':+(l.amt/1e5).toFixed(2)+' lakh'):'';$('cNW').textContent=span(l.n);
+  if(!l.amt){setBig($('cBig'),'₹0');$('cSub').textContent='Enter a loan amount.';$('cSeg').innerHTML=$('cKey').innerHTML='';$('cSay').textContent='';return}
+  const p=plan(l),X=num($('cX').value);
+  setBig($('cBig'),inr(p.emi));$('cSub').textContent=`for ${span(l.n)} at ${l.rate}%`;
+  $('cSeg').innerHTML=seg([[l.amt,'emi'],[p.int,'spend']]);
+  $('cKey').innerHTML=key([[l.amt,'emi','Loan'],[p.int,'spend','Interest']])+`<div><span class="fm">Total</span><b>${inr(l.amt+p.int)}</b></div>`;
+  const s=sum(ym(today())),say=[];
+  if(X){const p2=plan(l,X);say.push(`Paying ${inr(X)} extra each month ends the loan ${span(p.rows.length-p2.rows.length)} sooner and saves <b>${inr(p.int-p2.int)}</b> interest.`)}
+  if(s.e)say.push(`With this EMI, your loans would take <b>${Math.round((s.d+p.emi)/s.e*100)}%</b> of this month's earnings and ${s.left-p.emi<0?'you would be short by <b>'+inr(p.emi-s.left):'<b>'+inr(s.left-p.emi)+'</b> would be left<b>'}</b>.`);
+  $('cSay').innerHTML=say.join(' ')||'Enter an extra amount to see how much sooner the loan ends.';
+}
+function drawView(){
+  const l=S.items.get(V.id);if(!l){if($('dView').open)$('dView').close();return}
+  const s=status(l),p=s.p;$('vT').textContent=l.name;
+  $('vFacts').innerHTML=[['Balance today',inr(s.owe)],['EMI',inr(p.emi)],['Next EMI',s.next?dLong(s.next.d):'None left'],['Ends',s.next?mShort(ym(p.end)):'Paid off'],['Interest paid',inr(s.paidInt)],['Interest to come',inr(s.toInt)],['Rate',+(p.r*1200).toFixed(2)+'%'+(l.flat&&l.rate!=null?` (flat ${l.rate}%)`:'')],['EMIs left',s.rest.length+' of '+p.rows.length]].map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('');
+  $('vProg').style.width=s.done*100+'%';$('vNote').textContent=`${Math.round(s.done*100)}% of ${inr(l.amt)} repaid, counting every EMI due up to today as paid.`;
+  const X=num($('vX').value),Y=num($('vL').value);
+  if(!s.next)$('vSay').textContent='This loan is paid off.';
+  else if(!X&&!Y)$('vSay').textContent='Enter an amount to see the interest it saves. The EMI stays the same and the loan ends sooner.';
+  else{const q=plan(l,X,Y?{date:today(),amt:Y}:null),n=p.rows.length-q.rows.length;$('vSay').innerHTML=Y>=s.owe?`<b>${inr(s.owe)}</b> plus this month's interest closes the loan. It saves about <b>${inr(p.int-q.int)}</b> interest.`:`Saves <b>${inr(p.int-q.int)}</b> interest. The loan ends in <b>${mShort(ym(q.end))}</b>${n?`, ${span(n)} sooner`:''}.`}
+  $('vPre').innerHTML=(l.pre||[]).map((x,i)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto auto"><span>${dLong(x.date)}</span><span class="amt">${inr(x.amt)}</span><button class="plain" data-a="delpre" data-v="${i}">Remove</button></div>`).join('')||'<p class="mute s">None recorded.</p>';
+  const by=$('vBy').value;let R;
+  if(by==='m')R=p.rows.map(r=>[mShort(ym(r.d)),r.prin+r.cut,r.int,r.bal,s.next&&r.d===s.next.d]);
+  else{const g={};for(const r of p.rows){const y=r.d.slice(0,4);g[y]??=[y,0,0,0,y===today().slice(0,4)];g[y][1]+=r.prin+r.cut;g[y][2]+=r.int;g[y][3]=r.bal}R=Object.values(g)}
+  $('vTab').innerHTML=`<table><thead><tr><th>${by==='m'?'Month':'Year'}</th><th>Principal</th><th>Interest</th><th>Balance</th></tr></thead><tbody>${R.map(r=>`<tr${r[4]?' class="now"':''}><td>${r[0]}</td>${[1,2,3].map(i=>`<td>${inr(r[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+/* ---------- plan: bills, payoff, financial year ---------- */
+const addD=(d,k)=>{const x=jd(d);x.setDate(x.getDate()+k);return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate())};
+const whenTxt=d=>{const n=days(today(),d);return n===0?'due today':n===1?'due tomorrow':'in '+n+' days'};
+function upcoming(from,to){
+  const out=[];
+  for(const l of loans()){const p=plan(l);if(p.err)continue;
+    for(const r of p.rows)if(r.d>=from&&r.d<=to)out.push({id:l.id,name:l.name,sub:'EMI',date:r.d,amt:r.pay,paid:!!l.paid?.[ym(r.d)]})}
+  for(let m=ym(from);m<=ym(to);m=addYm(m,1))for(const{o,date}of entries(m))
+    if(o.type==='out'&&date<=to&&(o.rep?date>=from:date>from))out.push({id:o.id,name:o.note||o.cat,sub:(o.note?o.cat+', ':'')+(o.rep?everyTxt(o):'one time'),date,amt:o.amt,paid:!!o.paid?.[ym(date)]});
+  return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+function regulars(){
+  const t=today(),out=[];
+  for(const l of loans()){const s=status(l);if(!s?.next)continue;
+    out.push({id:l.id,title:l.name+' EMI '+inr(s.p.emi),start:s.next.d,day:+l.first.slice(8),every:1,count:s.rest.length,freq:'Every month until '+mShort(ym(s.p.end))})}
+  for(const o of S.items.values()){if(o.k!=='item'||o.type!=='out')continue;const title=(o.note||o.cat)+' '+inr(o.amt);
+    if(!o.rep){if(o.date>t)out.push({id:o.id,title,start:o.date,once:true,freq:'Once'});continue}
+    let m=ym(t)<ym(o.date)?ym(o.date):ym(t),start=null;
+    for(let k=0;k<40&&!start;k++,m=addYm(m,1)){if(o.until&&m>o.until)break;if(mdiff(ym(o.date),m)%(o.every||1)||(o.skip||[]).includes(m))continue;const d=onDay(m,+o.date.slice(8));if(d>=t)start=d}
+    if(start)out.push({id:o.id,title,start,day:+o.date.slice(8),every:o.every||1,until:o.until,skip:o.skip||[],freq:everyTxt(o)[0].toUpperCase()+everyTxt(o).slice(1)});
+  }
+  return out.sort((a,b)=>a.start<b.start?-1:1);
+}
+const dC=d=>d.replace(/-/g,'');
+const rule=x=>{let r='FREQ=MONTHLY'+(x.every>1?';INTERVAL='+x.every:'');if(x.day>28)r+=';BYMONTHDAY='+Array.from({length:x.day-27},(_,i)=>28+i).join(',')+';BYSETPOS=-1';if(x.count)r+=';COUNT='+x.count;if(x.until)r+=';UNTIL='+dC(onDay(x.until,31));return r};
+const gcal=x=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.title)+'&dates='+dC(x.start)+'/'+dC(addD(x.start,1))+(x.once?'':'&recur='+encodeURIComponent('RRULE:'+rule(x)))+'&details='+encodeURIComponent('From Loan and money tracker');
+function ics(){
+  const R=regulars();if(!R.length)return toast('No EMIs or bills coming up to add.');
+  const e=s=>String(s).replace(/[\\;,]/g,c=>'\\'+c).replace(/\n/g,'\\n'),fold=l=>{let o='';while(l.length>60){o+=l.slice(0,60)+'\r\n ';l=l.slice(60)}return o+l};
+  const now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Loan and money tracker//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  for(const x of R){
+    L.push('BEGIN:VEVENT','UID:'+x.id+'@loan-money-tracker','DTSTAMP:'+now,'DTSTART;VALUE=DATE:'+dC(x.start),'DTEND;VALUE=DATE:'+dC(addD(x.start,1)),'SUMMARY:'+e(x.title),'TRANSP:TRANSPARENT');
+    if(!x.once)L.push('RRULE:'+rule(x));
+    for(const m of x.skip||[])if(m>=ym(x.start))L.push('EXDATE;VALUE=DATE:'+dC(onDay(m,x.day)));
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(x.title),'TRIGGER:-PT15H','END:VALARM','END:VEVENT');
+  }
+  L.push('END:VCALENDAR');saveFile('emis-and-bills.ics',L.map(fold).join('\r\n')+'\r\n','text/calendar');
+}
+function drawDue(){
+  const t=today(),U=upcoming(t,addD(t,59)),soon=U.filter(x=>!x.paid&&x.date<=addD(t,29)),tot=soon.reduce((s,x)=>s+x.amt,0);
+  setBig($('pBig'),inr(tot));
+  $('pSub').textContent=soon.length?`${soon.length} payment${soon.length>1?'s':''}. Next: ${soon[0].name}, ${inr(soon[0].amt)} ${whenTxt(soon[0].date)}.`:'Nothing due in the next 30 days.';
+  const per=[...Array(30)].map((_,i)=>{const d=addD(t,i);return[d,soon.filter(x=>x.date===d).reduce((s,x)=>s+x.amt,0)]}),mx=Math.max(1,...per.map(x=>x[1]));
+  $('pStrip').innerHTML=per.map(([d,v])=>`<i style="height:${v?Math.max(4,v/mx*100):0}%" title="${dShort(d)}: ${inr(v)}"></i>`).join('');
+  $('pStripL').innerHTML=`<span>Today</span><span>${dShort(addD(t,15))}</span><span>${dShort(addD(t,29))}</span>`;
+  let d='';
+  $('dueList').innerHTML=U.map(x=>{const m=ym(x.date),id=`tk-${x.id}-${m}`,hd=x.date!==d?`<div class="day">${dShort(x.date)}${x.date===t?', today':''}</div>`:'';d=x.date;
+    return hd+`<div class="row"><input type="checkbox" class="tick" id="${esc(id)}" data-tk="${esc(x.id)}" data-m="${m}" ${x.paid?'checked':''} aria-label="${esc(x.name)} paid"><span><b>${esc(x.name)}</b><small>${esc(x.sub)}, ${x.paid?'paid':whenTxt(x.date)}</small></span><span class="amt">${inr(x.amt)}</span></div>`}).join('')
+    ||`<p class="mute" style="padding-top:8px">${S.ready?'No EMIs or bills in the next 60 days. Add rent, insurance or SIPs as spending that repeats.':'Loading your saved data…'}</p>`;
+  const R=regulars();
+  $('calList').innerHTML=R.map(x=>`<div class="cal"><span><b>${esc(x.title)}</b><small>${esc(x.freq)}, next ${dShort(x.start)}</small></span><a href="${gcal(x)}" target="_blank" rel="noopener">Google Calendar</a></div>`).join('')||'<p class="s mute">Nothing to add yet.</p>';
+}
+function payoff(extra,how,roll){
+  const L=loans().map(l=>({l,s:status(l)})).filter(x=>x.s?.next&&x.s.owe>.5).map(({l,s})=>({id:l.id,name:l.name,bal:s.owe,r:s.p.r,emi:s.p.emi,start:ym(s.next.d),done:null,int:0}));
+  if(!L.length)return null;
+  let m=L.reduce((a,x)=>x.start<a?x.start:a,'9999-99');
+  for(let k=0;k<600&&L.some(x=>x.bal>.5);k++,m=addYm(m,1)){
+    let pool=extra+(roll?L.filter(x=>x.done&&x.done<m).reduce((t,x)=>t+x.emi,0):0);
+    for(const x of L){if(x.bal<=.5||m<x.start)continue;const i=x.bal*x.r,pay=Math.min(x.emi,x.bal+i);x.int+=i;x.bal+=i-pay;if(roll)pool+=x.emi-pay;if(x.bal<=.5){x.bal=0;x.done=m}}
+    while(pool>.5){const o=L.filter(x=>x.bal>.5&&m>=x.start);if(!o.length)break;
+      const t=how==='small'?o.reduce((a,b)=>b.bal<a.bal?b:a):o.reduce((a,b)=>b.r>a.r?b:a),a=Math.min(pool,t.bal);t.bal-=a;pool-=a;if(t.bal<=.5){t.bal=0;t.done=m}}
+  }
+  return{L,end:L.reduce((a,x)=>x.done>a?x.done:a,''),int:L.reduce((t,x)=>t+x.int,0)};
+}
+function drawPayoff(){
+  const X=num($('poX').value),how=document.querySelector('[name=how]:checked').value,roll=$('poRoll').checked,A=payoff(0,how,false),B=payoff(X,how,roll);
+  if(!A){$('poOut').innerHTML=`<p class="say">${S.ready?'Add a loan to plan how to pay it off.':'Loading your saved data…'}</p>`;return}
+  const now=ym(today()),mo=m=>mdiff(now,m)+1,soon=mo(A.end)-mo(B.end),saved=A.int-B.int,mx=Math.max(1,mo(A.end));
+  const order=[...B.L].sort((a,b)=>a.done<b.done?-1:a.done>b.done?1:0),first=X>0?B.L.filter(x=>x.done).sort((a,b)=>how==='small'?0:b.r-a.r)[0]:null;
+  const was=id=>A.L.find(x=>x.id===id).done;
+  $('poOut').innerHTML=`<div class="big2"><div><span>Debt free</span><b>${mShort(B.end)}</b><span>${soon>0?span(soon)+' sooner than '+mShort(A.end):'Same as now'}</span></div><div><span>Interest saved</span><b>${inr(saved)}</b><span>of ${inr(A.int)} still to come</span></div></div>
+  <div class="keyl" style="margin:14px 0 2px"><span><i class="sw" style="background:var(--spend)"></i>Now</span><span><i class="sw" style="background:var(--ink)"></i>With this plan</span></div>
+  ${order.map((x,i)=>{const w=was(x.id);return `<div class="po"><div class="top"><b>${i+1}. ${esc(x.name)}</b><b class="amt">${mShort(x.done)}</b></div><div class="track" role="img" aria-label="${esc(x.name)}: cleared ${mShort(x.done)}, now ${mShort(w)}"><i style="width:${mo(w)/mx*100}%;background:var(--spend)"></i><i style="width:${mo(x.done)/mx*100}%;background:var(--ink)"></i></div><small class="mute">${w>x.done?span(mo(w)-mo(x.done))+' sooner, was '+mShort(w):'No change, '+mShort(w)}. ${+(x.r*1200).toFixed(2)}% interest.</small></div>`}).join('')}
+  <p class="say">${X||roll?`${how==='small'?'Smallest balance first clears loans one by one sooner.':'Highest interest first saves the most interest.'} `:''}This assumes each extra payment cuts the tenure while the EMI stays the same. Check your bank's prepayment charges before you pay extra.</p>`;
+}
+const fyOf=d=>+d.slice(5,7)>=4?+d.slice(0,4):+d.slice(0,4)-1;
+function drawFY(){
+  const y=S.fy??fyOf(today()),from=y+'-04',to=(y+1)+'-03',nm=`FY ${y}–${String(y+1).slice(2)}`;let e=0,s=0,d=0;const cats={};
+  for(let m=from;m<=to;m=addYm(m,1)){const x=sum(m);e+=x.e;s+=x.s;d+=x.d;for(const{o}of entries(m))if(o.type==='out')cats[o.cat]=(cats[o.cat]||0)+o.amt}
+  $('fyNav').innerHTML=`<button data-a="fy" data-v="-1" aria-label="Previous year">‹</button><b>${nm}</b><button data-a="fy" data-v="1" aria-label="Next year">›</button><span class="mute s">1 Apr ${y} to 31 Mar ${y+1}</span>`;
+  $('fyTiles').innerHTML=[['Earned',e],['Spent',s],['Loan payments',d],['Left',e-s-d]].map(([k,v])=>`<div><span>${k}</span><b class="${k==='Left'&&v<0?'late':''}">${inr(v)}</b></div>`).join('');
+  const R=loans().map(l=>{const p=plan(l);if(p.err)return null;let pr=0,it=0;
+    for(const r of p.rows)if(ym(r.d)>=from&&ym(r.d)<=to){pr+=r.prin;it+=r.int}
+    for(const x of l.pre||[])if(ym(x.date)>=from&&ym(x.date)<=to)pr+=x.amt;
+    return pr+it>.5?[l.name,pr,it]:null}).filter(Boolean);
+  if(R.length>1)R.push(['Total',R.reduce((t,r)=>t+r[1],0),R.reduce((t,r)=>t+r[2],0)]);
+  $('fyLoans').innerHTML=R.length?`<table><thead><tr><th>Loan</th><th>Principal</th><th>Interest</th></tr></thead><tbody>${R.map((r,i)=>`<tr${i===R.length-1&&R.length>2?' class="now"':''}><td>${esc(r[0])}</td><td>${inr(r[1])}</td><td>${inr(r[2])}</td></tr>`).join('')}</tbody></table>`:`<p class="mute">No loan payments in ${nm}.</p>`;
+  const now=ym(today());
+  $('fyNote').textContent=(to>now?`Months after ${mShort(now)} are expected amounts from your EMIs and repeating entries. `:'')+(R.length?'Principal includes part payments. Use your bank\'s interest certificate in your tax return; it can differ a little because of rounding.':'');
+  const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]),top=cl[0]?.[1]||1;
+  $('fyCats').innerHTML=cl.length?cl.map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><b class="amt">${inr(v)}</b><i style="width:${v/top*100}%"></i></div>`).join(''):`<p class="mute">No spending in ${nm}.</p>`;
+}
+function drawPlan(){drawDue();drawPayoff();drawFY()}
+const savePo=()=>{try{localStorage.setItem(LS+'p',JSON.stringify([$('poX').value,document.querySelector('[name=how]:checked').value,$('poRoll').checked]))}catch{}};
+try{const v=JSON.parse(localStorage.getItem(LS+'p'));if(v){$('poX').value=v[0]||'';$(v[1]==='small'?'how2':'how1').checked=true;$('poRoll').checked=v[2]!==false}}catch{}
+
+/* ---------- trade diary ---------- */
+const TR={id:null};
+const pnlTxt=v=>(Math.round(v)>0?'+':'')+inr(v);
+const csvQ=s=>{s=String(s);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+const trades=()=>[...S.items.values()].filter(o=>o.k==='trade');
+const byTime=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id<b.id?-1:a.id>b.id?1:0;
+function trPeriod(){
+  const per=document.querySelector('[name=tper]:checked').value;
+  if(per==='m')return{per,from:S.sel+'-01',to:S.sel+'-31',name:mLong(S.sel)};
+  if(per==='y'){const y=S.tfy??fyOf(S.sel+'-01');return{per,y,from:y+'-04-01',to:(y+1)+'-03-31',name:`FY ${y}–${String(y+1).slice(2)}`}}
+  return{per,from:'0000',to:'9999',name:'all time'};
+}
+function trFiltered(){
+  const P=trPeriod(),acc=$('trAcc').value,st=$('trStrat').value;
+  return{P,list:trades().filter(o=>o.date>=P.from&&o.date<=P.to&&(!acc||o.acc===acc)&&(!st||(o.strat||'No strategy')===st)).sort(byTime)};
+}
+function tstats(L){
+  let net=0,w=0,l=0,gp=0,gl=0,chg=0,cum=0,peak=0,dd=0,best=null,worst=null,sw=0,sl=0,cw=0,cl=0;
+  for(const o of L){const v=o.pnl;net+=v;chg+=o.chg||0;
+    if(v>0){w++;gp+=v;cw++;cl=0}else if(v<0){l++;gl-=v;cl++;cw=0}else cw=cl=0;
+    sw=Math.max(sw,cw);sl=Math.max(sl,cl);cum+=v;peak=Math.max(peak,cum);dd=Math.max(dd,peak-cum);
+    if(!best||v>best.pnl)best=o;if(!worst||v<worst.pnl)worst=o}
+  return{n:L.length,net,w,l,gp,gl,chg,dd,best,worst,sw,sl,rate:w+l?w/(w+l):null,pf:gl?gp/gl:null,aw:w?gp/w:0,al:l?gl/l:0};
+}
+function drawTrades(){
+  const all=trades(),names=[...new Set(all.map(o=>o.strat||'No strategy'))].sort(),k=names.join('|');
+  if($('trStrat').dataset.k!==k){const v=$('trStrat').value;$('trStrat').innerHTML='<option value="">All strategies</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');$('trStrat').value=names.includes(v)?v:'';$('trStrat').dataset.k=k}
+  const{P,list}=trFiltered(),s=tstats(list);
+  $('trMon').hidden=P.per!=='m';$('trFy').hidden=P.per!=='y';
+  if(P.per==='y')$('trFy').innerHTML=`<button data-a="tfy" data-v="-1" aria-label="Previous year">‹</button><b>${P.name}</b><button data-a="tfy" data-v="1" aria-label="Next year">›</button>`;
+  $('trField').classList.toggle('short',s.net<0);
+  $('trLab').textContent='Net P&L'+(P.per==='a'?', all time':'')+($('trStrat').value?', '+$('trStrat').value:'');
+  setBig($('trBig'),pnlTxt(s.net));
+  $('trSub').textContent=s.n?`${s.n} trade${s.n>1?'s':''}, ${s.rate==null?'no wins or losses':Math.round(s.rate*100)+'% won'} (${s.w} won, ${s.l} lost)${s.chg?', after '+inr(s.chg)+' charges':''}.`:`No trades ${P.per==='a'?'yet':'in '+P.name}.`;
+  const B=[];
+  if(P.per==='m'){for(let d=1,n=dim(+S.sel.slice(0,4),+S.sel.slice(5,7));d<=n;d++){const day=S.sel+'-'+p2(d),L=list.filter(o=>o.date===day);B.push([dShort(day),L.reduce((t,o)=>t+o.pnl,0),L.length])}}
+  else{let a=P.per==='y'?ym(P.from):list.length?ym(list[0].date):ym(today());const b=P.per==='y'?ym(P.to):list.length?ym(list[list.length-1].date):a;if(mdiff(a,b)>35)a=addYm(b,-35);
+    for(let m=a;m<=b;m=addYm(m,1)){const L=list.filter(o=>ym(o.date)===m);B.push([mShort(m),L.reduce((t,o)=>t+o.pnl,0),L.length])}}
+  const up=Math.max(0,...B.map(x=>x[1])),dn=Math.max(0,...B.map(x=>-x[1]));
+  $('trBars').style.setProperty('--z',(up+dn?up/(up+dn)*100:50)+'%');
+  $('trBars').setAttribute('aria-label','Profit and loss by '+(P.per==='m'?'day':'month'));
+  $('trBars').innerHTML=B.map(([key,v,n])=>`<div title="${key}: ${n?pnlTxt(v)+', '+n+' trade'+(n>1?'s':''):'no trades'}"><span><i style="height:${v>0?v/up*100:0}%"></i></span><span><i class="neg" style="height:${v<0?-v/dn*100:0}%"></i></span></div>`).join('');
+  $('trBars').hidden=$('trBarsL').hidden=!list.length;
+  $('trBarsL').innerHTML=B.length?`<span>${B[0][0]}</span><span>${B[B.length-1][0]}</span>`:'';
+  $('trEmpty').hidden=!!all.length||!S.ready;$('trMain').hidden=!all.length&&S.ready;
+  const sub=o=>o?esc(o.sym)+', '+dShort(o.date):'';
+  $('trTiles').innerHTML=[['Win rate',s.rate==null?'–':Math.round(s.rate*100)+'%',`${s.w} won, ${s.l} lost`],
+    ['Profit factor',s.pf!=null?s.pf.toFixed(2):s.gp?'No losses':'–','Gross profit ÷ gross loss'],
+    ['Average win',s.w?pnlTxt(s.aw):'–',s.w?'Total won '+inr(s.gp):''],
+    ['Average loss',s.l?pnlTxt(-s.al):'–',s.l?'Total lost '+inr(s.gl):''],
+    ['Best trade',s.best?.pnl>0?pnlTxt(s.best.pnl):'–',s.best?.pnl>0?sub(s.best):''],
+    ['Worst trade',s.worst?.pnl<0?pnlTxt(s.worst.pnl):'–',s.worst?.pnl<0?sub(s.worst):''],
+    ['Max drawdown',s.dd>.5?inr(-s.dd):'–','Biggest fall from a high'],
+    ['Longest streak',s.n?`${s.sw} won, ${s.sl} lost`:'–','Trades in a row']]
+    .map(([a,v,b])=>`<div><span>${a}</span><b class="${String(v).startsWith('−')?'late':''}">${v}</b><span>${b}</span></div>`).join('');
+  const G={};for(const o of list)(G[o.strat||'No strategy']??=[]).push(o);
+  const SR=Object.entries(G).map(([n,L])=>[n,tstats(L)]).sort((a,b)=>b[1].net-a[1].net),mx=Math.max(1,...SR.map(x=>Math.abs(x[1].net)));
+  $('trStrats').innerHTML=SR.map(([n,t])=>`<button class="sr" data-a="tstrat" data-v="${esc(n)}" aria-pressed="${$('trStrat').value===n}"><span class="top"><b>${esc(n)}</b><b class="amt ${t.net<0?'late':''}">${pnlTxt(t.net)}</b></span><span class="dv" aria-hidden="true"><i class="${t.net<0?'neg':''}" style="${t.net<0?'right':'left'}:50%;width:${Math.abs(t.net)/mx*50}%"></i></span><small>${t.n} trade${t.n>1?'s':''}, ${t.rate==null?'no wins or losses':Math.round(t.rate*100)+'% won'}${t.pf!=null?', profit factor '+t.pf.toFixed(2):t.gp?', no losses':''}</small></button>`).join('')||`<p class="mute" style="padding-top:8px">No trades in this view.</p>`;
+  const q=$('trQ').value.trim().toLowerCase(),f=document.querySelector('[name=trf]:checked').value,day={};
+  for(const o of list)day[o.date]=(day[o.date]||0)+o.pnl;
+  const R=list.filter(o=>(!f||(f==='w'?o.pnl>0:o.pnl<0))&&(!q||(o.sym+' '+o.strat+' '+(o.note||'')).toLowerCase().includes(q))).reverse();
+  let d='';
+  $('trList').innerHTML=R.map(o=>{const hd=o.date!==d?`<div class="day">${dShort(o.date)}${o.date===today()?', today':''}, ${pnlTxt(day[o.date])}</div>`:'';d=o.date;
+    const px=o.mode==='px'?`${o.side==='sell'?'Sold':'Bought'} ${o.qty} at ${o.entry} → ${o.exit}`:'';
+    return hd+`<button class="row" data-a="tedit" data-v="${esc(o.id)}"><span><b>${esc(o.sym)}</b><small>${esc([o.strat,px,o.acc==='paper'?'Paper':''].filter(Boolean).join(', '))}</small>${o.note?`<small class="tnote">${esc(o.note)}</small>`:''}</span><span class="amt ${o.pnl<0?'late':''}">${pnlTxt(o.pnl)}</span></button>`}).join('')
+    ||`<p class="mute" style="padding-top:12px">${list.length?'Nothing matches.':S.ready?'No trades in this view.':'Loading your saved data…'}</p>`;
+}
+function tradeMode(){const px=$('tModePx').checked;$('tPx').hidden=!px;$('tPn').hidden=px}
+function readTrade(){
+  const px=$('tModePx').checked,raw=id=>$(id).value.trim(),n=id=>raw(id)===''?null:parseFloat(raw(id).replace(/[^\d.]/g,''));
+  const qty=n('tQty'),en=n('tEntry'),ex=n('tExit'),chg=px?num($('tChg').value):0;
+  const t={k:'trade',id:TR.id||newId(),date:$('tDate').value,sym:raw('tSym').toUpperCase().slice(0,40),strat:raw('tStrat').slice(0,40),acc:$('tPaper').checked?'paper':'live',mode:px?'px':'pnl',side:$('tSell').checked?'sell':'buy',qty:px?qty:null,entry:px?en:null,exit:px?ex:null,chg,pnl:0,note:$('tNote').value.trim().slice(0,300)};
+  let err=!okDate(t.date)?'Pick the date.':!t.sym?'Enter the symbol.':'';
+  if(!err&&px)err=!(qty>0)?'Enter the quantity.':en==null||isNaN(en)?'Enter the entry price.':ex==null||isNaN(ex)?'Enter the exit price.':'';
+  if(!err&&px)t.pnl=Math.round(((ex-en)*qty*(t.side==='buy'?1:-1)-chg)*100)/100;
+  if(!err&&!px){if(raw('tAmt')==='')err='Enter the profit or loss.';else{const a=num($('tAmt').value);t.pnl=$('tLoss').checked?-a:a}}
+  return{t,err};
+}
+function sayTrade(){const{t,err}=readTrade();$('tSay').innerHTML=err?'The profit or loss shows here.':`${t.pnl>0?'Profit':t.pnl<0?'Loss':'No profit or loss'}: <b class="${t.pnl<0?'late':''}">${pnlTxt(t.pnl)}</b>${t.mode==='px'&&t.chg?', after '+inr(t.chg)+' charges':''}.`}
+const lastTrade=()=>trades().sort((a,b)=>a.id<b.id?1:-1)[0];
+function openTrade(id){
+  const o=id&&S.items.get(id),L=o||lastTrade();TR.id=o?id:null;$('tErr').textContent='';$('trT').textContent=o?'Edit trade':'Log a trade';
+  $(L?.acc==='paper'?'tPaper':'tLive').checked=true;$((L?.mode||'px')==='px'?'tModePx':'tModePnl').checked=true;$(L?.side==='sell'?'tSell':'tBuy').checked=true;
+  $('tDate').value=o?o.date:ym(today())===S.sel?today():S.sel+'-01';$('tSym').value=L?.sym||'';$('tStrat').value=L?.strat||'';$('tQty').value=L?.qty??'';
+  $('tEntry').value=o?.entry??'';$('tExit').value=o?.exit??'';$('tChg').value=o?.chg?grp(o.chg):'';
+  $(o&&o.pnl<0?'tLoss':'tProfit').checked=true;$('tAmt').value=o&&o.mode==='pnl'?grp(Math.abs(o.pnl))||'0':'';$('tNote').value=o?.note||'';$('tDel').hidden=!o;
+  const A=trades().sort(byTime).reverse(),uq=(f,base)=>[...new Set([...A.map(f).filter(Boolean),...base])].slice(0,40).map(v=>`<option value="${esc(v)}">`).join('');
+  $('tSyms').innerHTML=uq(x=>x.sym,['NIFTY','BANKNIFTY','FINNIFTY','MIDCPNIFTY','SENSEX']);
+  $('tStrats').innerHTML=uq(x=>x.strat,['ORB','EMA crossover','Scalping','Breakout','SMC','Option selling','Straddle','Strangle','Iron condor','Swing']);
+  tradeMode();sayTrade();$('dTrade').showModal();if(!o)$(L?.sym?'tEntry':'tSym').focus();
+}
+function saveTrade(ev){
+  ev.preventDefault();const{t,err}=readTrade();if(err)return $('tErr').textContent=err;const o=TR.id&&S.items.get(TR.id)||null;
+  if(!o&&document.querySelector('[name=tper]:checked').value==='m')S.sel=ym(t.date);
+  if(commit([{b:o,a:t}],o?'Trade updated':`${t.sym} ${pnlTxt(t.pnl)} logged`))$('dTrade').close();
+}
+function delTrade(){const o=S.items.get(TR.id);if(!o)return;$('dTrade').close();commit([{b:o,a:null}],'Trade deleted')}
+function tcsv(){
+  const{list}=trFiltered();if(!list.length)return toast('No trades to export in this view.');
+  const out=['Date,Account,Symbol,Strategy,Side,Quantity,Entry,Exit,Charges,P&L,Note',...list.map(o=>[o.date,o.acc==='paper'?'Paper':'Live',csvQ(o.sym),csvQ(o.strat||''),o.mode==='px'?(o.side==='sell'?'Sell first':'Buy first'):'',o.qty??'',o.entry??'',o.exit??'',o.chg||0,o.pnl.toFixed(2),csvQ(o.note||'')].join(','))];
+  saveFile('trades-'+today()+'.csv','\ufeff'+out.join('\r\n'),'text/csv');
+}
+
+function render(){
+  drawMon();drawHome();drawLoans();drawMoney();drawPlan();drawTrades();drawCalc();if($('dView').open)drawView();
+}
+function show(){
+  const T=['home','loans','money','trades','plan','emi'],t=location.hash.slice(1),v=T.includes(t)?t:'home',ch=v!==S.tab;S.tab=v;
+  for(const k of T)$('p-'+k).hidden=k!==v;
+  for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  if(ch)scrollTo(0,0);
+}
+
+/* ---------- messages ---------- */
+let tt;
+// everything outside an open dialog can't be tapped, so the message goes inside it
+const place=()=>(document.querySelector('dialog[open]')||document.body).append($('toast'));
+function toast(m,u){$('tMsg').textContent=m;$('tUndo').hidden=!u;place();$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,u?7000:4500)}
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.contains($('toast')))place()});
+
+/* ---------- add and edit an earning or spending ---------- */
+const E={id:null,m:null,shown:null},N={id:null},V={id:null};
+function cats(sel){const t=$('eIn').checked?'in':'out',a=CATS[t];$('eCats').innerHTML=(sel&&!a.includes(sel)?[...a,sel]:a).map((c,i)=>`<label><input type="radio" name="ec" id="ec${i}" value="${esc(c)}" ${(sel||a[0])===c?'checked':''}><span>${esc(c)}</span></label>`).join('')}
+const eTitle=()=>$('eT').textContent=(E.id?'Edit ':'Add ')+($('eIn').checked?'earning':'spending');
+function openEntry(type,id,rep){
+  const o=id&&S.items.get(id),t=today();E.id=o?id:null;E.m=S.sel;$('eErr').textContent='';
+  $(((o?.type||type)==='in')?'eIn':'eOut').checked=true;cats(o?.cat);eTitle();
+  $('eAmt').value=o?grp(o.amt):'';$('eNote').value=o?.note||'';
+  E.shown=o?(o.rep?onDay(S.sel,+o.date.slice(8)):o.date):ym(t)===S.sel?t:S.sel+'-01';$('eDate').value=E.shown;
+  $('eEvery').value=o?.rep?String(o.every||1):rep?'1':'0';if(o?.rep)$('eScopeL').textContent='This repeats '+everyTxt(o)+'. Change it for';$('eRepW').hidden=!!o?.rep;$('eScopeW').hidden=!o?.rep;$('eScope').value='later';$('eDel').hidden=!o;
+  $('dEntry').showModal();if(!o)$('eAmt').focus();
+}
+function saveEntry(ev){
+  ev.preventDefault();
+  const amt=num($('eAmt').value),date=$('eDate').value,o=E.id&&S.items.get(E.id);
+  if(!amt)return $('eErr').textContent='Enter an amount.',$('eAmt').focus();
+  if(!okDate(date))return $('eErr').textContent='Pick a date.';
+  const v={k:'item',type:$('eIn').checked?'in':'out',amt,cat:document.querySelector('[name=ec]:checked')?.value||'Other',note:$('eNote').value.trim(),date,rep:+$('eEvery').value>0,every:+$('eEvery').value||1,until:null,skip:[],paid:o?.paid||{}};
+  let ops,sc=$('eScope').value;
+  if(!o)ops=[{b:null,a:{...v,id:newId()}}];
+  else if(!o.rep)ops=[{b:o,a:{...v,id:o.id}}];
+  else{
+    const day=date===E.shown?+o.date.slice(8):+date.slice(8),start=ym(o.date);if(sc==='later'&&E.m===start)sc='all';
+    if(sc==='one')ops=[{b:o,a:{...o,skip:[...(o.skip||[]),E.m]}},{b:null,a:{...v,rep:false,paid:{},id:newId()}}];
+    else if(sc==='all')ops=[{b:o,a:{...o,...v,rep:true,until:o.until||null,skip:o.skip||[],date:onDay(start,day)}}];
+    else ops=[{b:o,a:{...o,until:addYm(E.m,-1)}},{b:null,a:{...v,rep:true,id:newId(),date:onDay(E.m,day),until:o.until||null,skip:(o.skip||[]).filter(k=>k>=E.m)}}];
+  }
+  const m=ym(date);if(!o&&!(v.rep&&m<=S.sel))S.sel=m;
+  if(commit(ops,o?'Changes saved':(v.type==='in'?'Earning':'Spending')+' of '+inr(amt)+' added'))$('dEntry').close();
+}
+function delEntry(){
+  const o=S.items.get(E.id);if(!o)return;let a=null;
+  if(o.rep){let sc=$('eScope').value;if(sc==='later'&&E.m===ym(o.date))sc='all';
+    if(sc==='one')a={...o,skip:[...(o.skip||[]),E.m]};else if(sc==='later')a={...o,until:addYm(E.m,-1)}}
+  $('dEntry').close();commit([{b:o,a}],'Deleted '+(o.note||o.cat));
+}
+
+/* ---------- add and edit a loan ---------- */
+function openLoan(o){
+  N.id=o?.id||null;$('nT').textContent=N.id?'Edit loan':'Add a loan';$('nErr').textContent='';
+  $('nName').value=o?.name||'';$('nAmt').value=o?grp(o.amt):'';$('nRate').value=o?.rate??'';$('nN').value=o?.calc==='n'?'':o?.n||'';if(o?.calc==='amt')$('nAmt').value='';if(o?.calc==='rate')$('nRate').value='';$('nU').value='1';$('nFirst').value=o?.first||addM(today(),1);$('nFlat').value=o?.flat?'1':'';$('nEmi').value=o?.emi?grp(o.emi):'';
+  sayLoan();$('dLoan').showModal();
+}
+function readLoan(){
+  const o=N.id&&S.items.get(N.id),v=id=>{const t=$(id).value.trim();return t===''?null:num(t)},n=v('nN'),r=v('nRate');
+  return{k:'loan',id:N.id||newId(),name:$('nName').value.trim(),amt:v('nAmt')||null,rate:r==null?null:Math.min(100,r),flat:!!$('nFlat').value,n:n?Math.round(n*$('nU').value)||null:null,first:$('nFirst').value,emi:v('nEmi')||null,pre:o?.pre||[],paid:o?.paid||{}};
+}
+// Any three of amount, EMI, interest and tenure give the fourth.
+function prepLoan(){
+  const l=readLoan(),miss=['amt','emi','rate','n'].filter(k=>l[k]==null);
+  if(miss.length>1)return{l,miss,err:'Fill in any three of loan amount, EMI, interest and tenure.'};
+  const k=miss[0],P=l.amt,E=l.emi,R=l.rate,r=(R||0)/1200;let err='';
+  if(k==='amt'){l.amt=Math.round(l.flat?E*l.n/(1+R*l.n/1200):r?E*(1-(1+r)**-l.n)/r:E*l.n)}
+  else if(k==='n'){
+    const d=E-(l.flat?P*R/1200:P*r);
+    if(d<=0)err=`The EMI has to be more than ${inr(P*R/1200)}, the first month's interest.`;
+    else{l.n=Math.ceil((l.flat||!r?P/d:-Math.log(1-P*r/E)/Math.log(1+r))-1e-6);if(l.n>480)err='At this EMI it takes more than 40 years. Raise the EMI.'}
+  }
+  else if(k==='rate'&&l.flat){const f=(E*l.n/P-1)*1200/l.n;if(f<0)err='EMI × months comes to '+inr(E*l.n)+', less than the loan. Check the EMI or tenure.';else l.rate=Math.round(f*100)/100}
+  if(!err&&l.n>480)err='Tenure can be up to 40 years.';
+  if(!err&&!okDate(l.first))err='Pick the first EMI date.';
+  const t=err?null:terms(l);
+  return{l,miss,k,t,err:err||t.err||''};
+}
+function sayLoan(){
+  const X=prepLoan(),ok=!X.err&&X.miss.length===1;
+  for(const[k,id]of[['amt','nAmt'],['emi','nEmi'],['rate','nRate'],['n','nN']]){
+    const on=ok&&X.k===k,u=+$('nU').value;$(id).classList.toggle('calc',on);document.querySelector(`label[for=${id}] .wo`).hidden=!on;
+    $(id).placeholder=!on?'':k==='amt'?grp(X.l.amt):k==='emi'?grp(X.t.emi):k==='rate'?String(+(X.l.flat?X.l.rate:X.t.r*1200).toFixed(2)):String(u>1?+(X.l.n/u).toFixed(1):X.l.n);
+  }
+  if(X.miss.length>1){$('nSay').textContent='Fill in any three and the EMI, total interest and end date show here.';return}
+  if(X.err){$('nSay').textContent=X.err;return}
+  const l=X.l,p=plan({...l,pre:[]}),odd=!X.miss.length&&Math.abs(p.rows.length-l.n)>1;
+  $('nSay').innerHTML=`EMI <b>${inr(p.emi)}</b>, ${p.rows.length} payments (${span(p.rows.length)}), ends <b>${mShort(ym(p.end))}</b>. Total interest <b>${inr(p.int)}</b>${l.flat?` at a true rate of <b>${+(p.r*1200).toFixed(2)}%</b> a year`:''}.`+(odd?` At this EMI it's paid off in ${p.rows.length} payments, not the ${l.n} you entered. Leave one figure empty to work it out instead.`:'');
+}
+function saveLoan(ev){
+  ev.preventDefault();const X=prepLoan(),l=X.l,e=X.err;if(e)return $('nErr').textContent=e;
+  l.calc=['amt','n','rate'].includes(X.k)?X.k:null;
+  if(!l.name)l.name='Loan '+(loans().length+1);
+  const o=N.id&&S.items.get(N.id)||null;
+  if(commit([{b:o,a:l}],o?'Loan updated':l.name+' added')){$('dLoan').close();if(!o)location.hash='#loans'}
+}
+function openView(id){V.id=id;$('vX').value=$('vL').value=$('pAmt').value='';$('pErr').textContent='';$('pDate').value=today();drawView();$('dView').showModal();$('dView').scrollTop=0}
+function savePre(ev){
+  ev.preventDefault();const l=S.items.get(V.id),amt=num($('pAmt').value),date=$('pDate').value;if(!l)return;
+  const e=!amt?'Enter the amount you paid.':!okDate(date)?'Pick the date you paid.':date>today()?'Pick today or an earlier date.':date<addM(l.first,-1)?'That is before this loan starts here ('+dLong(addM(l.first,-1))+').':amt>status(l).owe+1?'That is more than the balance, '+inr(status(l).owe)+'.':'';
+  $('pErr').textContent=e;if(e)return;
+  if(commit([{b:l,a:{...l,pre:[...(l.pre||[]),{date,amt}].sort((a,b)=>a.date<b.date?-1:1)}}],'Part payment of '+inr(amt)+' recorded')){$('pAmt').value=''}
+}
+async function saveFile(name,data,type){
+  const blob=new Blob([data],{type});
+  try{const f=new File([blob],name,{type});if(IOS&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e?.name==='AbortError')return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);return true;
+}
+/* ---------- backup and restore ---------- */
+let incoming=null;
+const isYm=k=>typeof k==='string'&&/^\d{4}-\d\d$/.test(k);
+function cleanItem(o){
+  if(!o||typeof o.id!=='string'||!/^[\w.~:@+-]{1,60}$/.test(o.id)||!(o.k==='trade'||+o.amt>0))return null;
+  if(o.k==='trade'){const f=v=>v==null||v===''||!isFinite(+v)?null:+v;return okDate(o.date)&&isFinite(+o.pnl)?{k:'trade',id:o.id,date:o.date,sym:String(o.sym||'TRADE').slice(0,40),strat:String(o.strat||'').slice(0,40),acc:o.acc==='paper'?'paper':'live',mode:o.mode==='px'?'px':'pnl',side:o.side==='sell'?'sell':'buy',qty:f(o.qty),entry:f(o.entry),exit:f(o.exit),chg:+o.chg||0,pnl:+o.pnl,note:String(o.note||'').slice(0,300)}:null}
+  if(o.k==='loan')return okDate(o.first)&&+o.n>0?{k:'loan',id:o.id,name:String(o.name||'Loan').slice(0,40),amt:+o.amt,rate:o.rate==null||o.rate===''?null:Math.min(100,+o.rate||0),flat:!!o.flat,n:Math.min(480,Math.round(+o.n)),first:o.first,emi:+o.emi||null,calc:['amt','n','rate'].includes(o.calc)?o.calc:null,
+    pre:(Array.isArray(o.pre)?o.pre:[]).filter(x=>x&&okDate(x.date)&&+x.amt>0).map(x=>({date:x.date,amt:+x.amt})),paid:Object.fromEntries(Object.keys(o.paid&&typeof o.paid==='object'?o.paid:{}).filter(isYm).map(k=>[k,1]))}:null;
+  if(o.k==='item')return okDate(o.date)?{k:'item',id:o.id,type:o.type==='in'?'in':'out',amt:+o.amt,cat:String(o.cat||'Other').slice(0,40),note:String(o.note||'').slice(0,80),date:o.date,rep:!!o.rep,every:[3,6,12].includes(+o.every)?+o.every:1,paid:Object.fromEntries(Object.keys(o.paid&&typeof o.paid==='object'?o.paid:{}).filter(isYm).map(k=>[k,1])),until:isYm(o.until)?o.until:null,skip:(Array.isArray(o.skip)?o.skip:[]).filter(isYm)}:null;
+  return null;
+}
+function openBack(){incoming=null;$('bFile').value='';$('bInfo').hidden=$('bGo').hidden=true;$('bErr').textContent='';$('dBack').showModal()}
+async function backup(){
+  const items=[...S.items.values()].map(cleanItem).filter(Boolean);if(!items.length)return toast('Nothing to back up yet.');
+  if(await saveFile('money-backup-'+today()+'.json',JSON.stringify({app:'loan-money-tracker',v:1,at:today(),items}),'application/json'))toast('Backup saved');
+}
+async function readBack(f){
+  incoming=null;$('bErr').textContent='';$('bInfo').hidden=$('bGo').hidden=true;if(!f)return;
+  try{
+    if(f.size>20e6)throw 0;const j=JSON.parse(await f.text());if(j?.app!=='loan-money-tracker'||!Array.isArray(j.items))throw 0;
+    const items=j.items.map(cleanItem).filter(Boolean);if(!items.length)throw 0;
+    incoming=items;const L=items.filter(o=>o.k==='loan').length,T=items.filter(o=>o.k==='trade').length,E=items.length-L-T;
+    $('bInfo').textContent=`This backup${okDate(j.at)?' from '+dLong(j.at):''} has ${L} loan${L===1?'':'s'}${T?',':' and'} ${E} earning and spending entr${E===1?'y':'ies'}${T?` and ${T} trade${T===1?'':'s'}`:''}. Restoring replaces everything in the app now.`;
+    $('bInfo').hidden=$('bGo').hidden=false;
+  }catch{$('bErr').textContent='That file isn\'t a backup from this app.'}
+}
+function restore(){
+  if(!incoming)return;const nw=new Map(incoming.map(o=>[o.id,o]));
+  const ops=[...new Set([...S.items.keys(),...nw.keys()])].map(id=>({b:S.items.get(id)||null,a:nw.get(id)||null})).filter(o=>JSON.stringify(o.b)!==JSON.stringify(o.a));
+  $('dBack').close();if(!ops.length)return toast('The app already matches this backup.');
+  commit(ops,'Backup restored');
+}
+async function csv(){
+  let f=ym(today());for(const o of S.items.values()){const m=ym(o.k==='loan'?o.first:o.date);if(m<f)f=m}
+  const last=S.sel>ym(today())?S.sel:ym(today()),q=s=>{s=String(s);if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},out=['Date,Type,Category,Note,Amount'];
+  for(let m=f;m<=last;m=addYm(m,1))for(const r of rowsFor(m).reverse())out.push([r.date,{in:'Earning',out:'Spending',emi:'Loan'}[r.t],q(r.cat),q(r.note||''),r.amt.toFixed(2)].join(','));
+  saveFile('money-'+today()+'.csv','\ufeff'+out.join('\r\n'),'text/csv');
+}
+
+/* ---------- events ---------- */
+const act={
+  add:b=>S.ready?openEntry(b.dataset.v,null,b.dataset.rep):toast('Your saved data is still loading. Try again in a moment.'),
+  edit:b=>openEntry(null,b.dataset.v),edel:delEntry,
+  loan:()=>S.ready?openLoan():toast('Your saved data is still loading. Try again in a moment.'),
+  calcloan:()=>{const l=calc();if(!l.amt)return toast('Enter a loan amount first.');openLoan({...l,id:null})},
+  view:b=>openView(b.dataset.v),
+  editloan:()=>{const l=S.items.get(V.id);$('dView').close();openLoan(l)},
+  delloan:()=>{const l=S.items.get(V.id);$('dView').close();commit([{b:l,a:null}],'Deleted '+l.name)},
+  delpre:b=>{const l=S.items.get(V.id);commit([{b:l,a:{...l,pre:l.pre.filter((x,i)=>i!==+b.dataset.v)}}],'Part payment removed')},
+  close:b=>b.closest('dialog').close(),
+  mon:b=>{S.sel=+b.dataset.v?addYm(S.sel,+b.dataset.v):ym(today());render()},
+  pick:b=>{S.sel=b.dataset.v;render()},
+  ics,jump:b=>$(b.dataset.v).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),
+  fy:b=>{S.fy=(S.fy??fyOf(today()))+ +b.dataset.v;drawFY()},
+  trade:()=>S.ready?openTrade():toast('Your saved data is still loading. Try again in a moment.'),tedit:b=>openTrade(b.dataset.v),tdel:delTrade,tcsv,
+  tfy:b=>{S.tfy=(S.tfy??fyOf(S.sel+'-01'))+ +b.dataset.v;drawTrades()},
+  tstrat:b=>{const v=b.dataset.v;$('trStrat').value=$('trStrat').value===v?'':v;drawTrades()},
+  back:openBack,backup,restore,install,
+  undo:()=>{const u=undo;undo=null;if(u)commit(u,'Undone',false)},csv
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a]?.(b);else if(e.target.tagName==='DIALOG')e.target.close()});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.pay){const l=S.items.get(t.dataset.pay),paid={...(l.paid||{})};t.checked?paid[S.sel]=1:delete paid[S.sel];if(!commit([{b:l,a:{...l,paid}}],t.checked?l.name+' EMI marked paid':''))t.checked=!t.checked;$('pd-'+l.id)?.focus()}
+  else if(t.dataset.tk){const o=S.items.get(t.dataset.tk),m=t.dataset.m,paid={...(o?.paid||{})},id=t.id;if(!o)return;t.checked?paid[m]=1:delete paid[m];if(!commit([{b:o,a:{...o,paid}}],t.checked?(o.name||o.note||o.cat)+' marked paid':''))t.checked=!t.checked;$(id)?.focus()}
+  else if(t.name==='how'||t.id==='poRoll'){savePo();drawPayoff()}
+  else if(t.name==='et'){cats();eTitle()}
+  else if(t.name==='flt')drawMoney();
+  else if(t.id==='vBy')drawView();
+  if(t.classList.contains('money'))t.value=grp(num(t.value));
+});
+document.addEventListener('input',e=>{const i=e.target.id;
+  if(i==='q')drawMoney();
+  else if(/^tr[A-Z]/.test(i))drawTrades();
+  else if(/^t[A-Z]/.test(i)){$('tErr').textContent='';tradeMode();sayTrade()}
+  else if(i==='poX'){savePo();drawPayoff()}
+  else if(i==='vX'||i==='vL')drawView();
+  else if(/^n/.test(i)){$('nErr').textContent='';sayLoan()}
+  else if(/^c[A-Z]/.test(i)){
+    if(i==='cAmtR'){const v=10**+e.target.value,k=10**(Math.floor(Math.log10(v))-1);$('cAmt').value=grp(Math.round(v/k)*k)}
+    if(i==='cRateR')$('cRate').value=e.target.value;if(i==='cNR')$('cN').value=e.target.value;
+    drawCalc();try{localStorage.setItem(LS+'c',JSON.stringify(['cAmt','cRate','cN','cX'].map(k=>$(k).value)))}catch{}
+  }});
+$('bFile').addEventListener('change',e=>readBack(e.target.files[0]));$('eForm').addEventListener('submit',saveEntry);$('tForm').addEventListener('submit',saveTrade);$('nForm').addEventListener('submit',saveLoan);$('pForm').addEventListener('submit',savePre);
+addEventListener('hashchange',show);
+let day=today();setInterval(()=>{if(today()!==day){day=today();memo.clear();render()}},60000);
+
+/* ---------- start ---------- */
+try{const c=JSON.parse(localStorage.getItem(LS+'c'));if(c)['cAmt','cRate','cN','cX'].forEach((k,i)=>$(k).value=c[i]??'')}catch{}
+show();cats();boot();
+}
+</script>
+</body>
+</html>
