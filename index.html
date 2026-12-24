@@ -298,7 +298,7 @@ textarea{width:100%;min-height:72px;border:1.5px solid var(--line);border-radius
     <div id="kMain">
       <div class="band" style="border:0;padding-top:20px"><div class="mon" data-mon></div><div class="big2" id="kTiles"></div></div>
       <div class="band"><h2>Where cash went</h2><div id="kCatList"></div></div>
-      <div class="band"><h2>Cash in and out</h2><div id="kList"></div>
+      <div class="band"><h2>Cash in and out</h2><div id="kList"></div><p class="s mute" style="margin-top:12px">Spending and earnings you add in Money or Home count here when you pick Cash.</p>
         <div class="acts" style="margin-top:16px;flex-wrap:wrap"><button data-a="kadd" data-v="in" style="flex:1 1 200px">Took cash from bank or ATM</button><button data-a="kadd" data-v="out" style="flex:1 1 160px">Put cash in bank</button></div></div>
     </div>
   </div>
@@ -333,9 +333,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
   <div class="db">
     <div class="chips" role="radiogroup" aria-label="Kind"><label><input type="radio" name="et" id="eOut" value="out" checked><span>Spending</span></label><label><input type="radio" name="et" id="eIn" value="in"><span>Earning</span></label></div>
     <div class="f"><label for="eAmt">Amount in ₹</label><input id="eAmt" class="money" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+    <div class="f"><b id="ePayL">Paid by</b><div class="chips" role="radiogroup" aria-labelledby="ePayL"><label><input type="radio" name="epay" id="eBank" value="bank" checked><span>Bank or UPI</span></label><label><input type="radio" name="epay" id="eCash" value="cash"><span>Cash</span></label></div></div>
     <div class="f"><b>Category</b><div class="chips" id="eCats" role="radiogroup" aria-label="Category"></div></div>
     <div class="g2"><div class="f"><label for="eDate">Date</label><input id="eDate" type="date"></div><div class="f"><label for="eNote">Note</label><input id="eNote" maxlength="80" autocomplete="off" placeholder="Optional"></div></div>
-    <label class="ck"><input type="checkbox" class="tick" id="eCash"><span id="eCashL">Paid in cash</span></label>
     <div class="f" id="eRepW"><label for="eEvery">Repeats</label><select id="eEvery"><option value="0">Doesn't repeat</option><option value="1">Every month</option><option value="3">Every 3 months</option><option value="6">Every 6 months</option><option value="12">Every year</option></select></div>
     <div class="f" id="eScopeW" hidden><label for="eScope" id="eScopeL">This repeats. Change it for</label><select id="eScope"><option value="later">This month and later</option><option value="one">This month only</option><option value="all">Every month</option></select></div>
     <p class="err" id="eErr" role="alert"></p>
@@ -839,42 +839,46 @@ function tcsv(){
 /* ---------- cash in hand ---------- */
 const K={id:null,mode:'move'};
 const KN={in:'From bank or ATM',out:'Put in bank',count:'Counted cash'};
-const seqOf=o=>o.k==='cmove'?+o.at||0:parseInt(String(o.id).slice(1,9),36)||0;
+const dayMs=d=>jd(d).getTime(),madeAt=o=>o.k==='cmove'&&+o.at?+o.at:parseInt(String(o.id).slice(1,9),36)||0;
+// When a cash change takes effect. Anything added after a count changes the balance, even if it is dated earlier.
+const effOf=(o,date)=>o.rep?dayMs(date):o.k==='cmove'&&o.kind==='count'&&date<today()?dayMs(date)+86399999:Math.max(dayMs(date),madeAt(o));
 const hasCash=()=>{for(const o of S.items.values())if(o.k==='cmove'||(o.k==='item'&&o.cash))return true;return false};
+const signOf=k=>k==='earn'||k==='in'?1:-1;
 function cashEvents(upto){
   const ev=[];let first=null;
   for(const o of S.items.values()){
-    if(o.k==='cmove'){if(o.date<=upto)ev.push({o,date:o.date,seq:seqOf(o),kind:o.kind,amt:o.amt})}
+    if(o.k==='cmove'){if(o.date<=upto)ev.push({o,date:o.date,eff:effOf(o,o.date),kind:o.kind,amt:o.amt})}
     else if(!(o.k==='item'&&o.cash))continue;
     if(!first||o.date<first)first=o.date}
-  if(!first)return ev;
-  for(let m=ym(first);m<=ym(upto);m=addYm(m,1))for(const{o,date}of entries(m))if(o.cash&&date<=upto)ev.push({o,date,seq:o.rep?0:seqOf(o),kind:o.type==='in'?'earn':'spend',amt:o.amt});
-  return ev.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.seq-b.seq);
+  if(first)for(let m=ym(first);m<=ym(upto);m=addYm(m,1))for(const{o,date}of entries(m))if(o.cash&&date<=upto)ev.push({o,date,eff:effOf(o,date),kind:o.type==='in'?'earn':'spend',amt:o.amt});
+  return ev.sort((a,b)=>a.eff-b.eff);
 }
-function cashRun(upto,skip){let bal=0;const out=[];for(const e of cashEvents(upto)){if(e.o.id===skip)continue;if(e.kind==='count'){e.diff=e.amt-bal;bal=e.amt}else bal+=e.kind==='earn'||e.kind==='in'?e.amt:-e.amt;e.bal=bal;out.push(e)}return out}
-const cashAt=(d,skip)=>{const r=cashRun(d,skip);return r.length?r[r.length-1].bal:0};
+function cashRun(upto){let bal=0;const ev=cashEvents(upto);for(const e of ev){if(e.kind==='count'){e.diff=e.amt-bal;bal=e.amt}else bal+=signOf(e.kind)*e.amt;e.bal=bal}return ev}
+// Balance now (or up to a moment), with one entry left out or one extra change added.
+function cashWith(extra,skip,until=Infinity){const ev=cashEvents(today()).filter(e=>e.o.id!==skip&&e.eff<=until);if(extra)ev.push(extra);let bal=0;for(const e of ev.sort((a,b)=>a.eff-b.eff))bal=e.kind==='count'?e.amt:bal+signOf(e.kind)*e.amt;return bal}
+function countEff(date){const o=K.id&&S.items.get(K.id);return effOf(o?{...o,date}:{k:'cmove',kind:'count',id:'x',at:Date.now(),date},date)}
 function drawCash(){
   const t=today(),run=cashRun(t),has=hasCash(),bal=run.length?run[run.length-1].bal:0,mm=ym(t),mi=run.filter(e=>ym(e.date)===mm);
   const sm=(L,ks)=>L.filter(e=>ks.includes(e.kind)).reduce((s,e)=>s+e.amt,0),last=[...run].reverse().find(e=>e.kind==='count');
   $('kField').classList.toggle('short',bal<-.5);setBig($('kBig'),inr(bal));
   $('kSub').textContent=!has?(S.ready?'Count the cash you have to start.':'Loading your saved data…'):bal<-.5?'More cash has gone out than came in. Count your cash to fix the balance.':`${inr(sm(mi,['earn','in']))} in and ${inr(sm(mi,['spend','out']))} out this month.${last?' Last counted on '+dShort(last.date)+'.':''}`;
   const days30=[...Array(30)].map((_,i)=>addD(t,i-29)),vals=[];let j=0,b=0;
-  for(const d of days30){while(j<run.length&&run[j].date<=d)b=run[j++].bal;vals.push([d,b])}
+  for(const d of days30){const end=dayMs(d)+86399999;while(j<run.length&&run[j].eff<=end)b=run[j++].bal;vals.push([d,b])}
   const up=Math.max(0,...vals.map(v=>v[1])),dn=Math.max(0,...vals.map(v=>-v[1]));
   $('kBars').style.setProperty('--z',(up+dn?up/(up+dn)*100:100)+'%');
   $('kBars').innerHTML=vals.map(([d,v])=>`<div title="${dShort(d)}: ${inr(v)}"><span><i style="height:${v>0?v/up*100:0}%"></i></span><span><i class="neg" style="height:${v<0?-v/dn*100:0}%"></i></span></div>`).join('');
   $('kBarsL').innerHTML=`<span>${dShort(days30[0])}</span><span>Today</span>`;
   $('kBars').hidden=$('kBarsL').hidden=!has;$('kEmpty').hidden=has||!S.ready;$('kMain').hidden=!has&&S.ready;
-  const m=S.sel,R=cashRun(onDay(m,31)).filter(e=>ym(e.date)===m);
+  const m=S.sel,R=cashRun(onDay(m,31)).filter(e=>ym(e.date)===m).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.eff-a.eff);
   $('kTiles').innerHTML=`<div><span>Cash in</span><b>${inr(sm(R,['earn','in']))}</b><span>${inr(sm(R,['earn']))} earned, ${inr(sm(R,['in']))} from bank</span></div><div><span>Cash out</span><b>${inr(sm(R,['spend','out']))}</b><span>${inr(sm(R,['spend']))} spent, ${inr(sm(R,['out']))} into bank</span></div>`;
   const C={};for(const e of R)if(e.kind==='spend')C[e.o.cat]=(C[e.o.cat]||0)+e.amt;
   const cl=Object.entries(C).sort((a,b)=>b[1]-a[1]),top=cl[0]?.[1]||1;
   $('kCatList').innerHTML=cl.length?cl.map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><b class="amt">${inr(v)}</b><i style="width:${v/top*100}%"></i></div>`).join(''):`<p class="mute" style="margin-top:8px">No cash spent in ${mLong(m)}.</p>`;
   let d='';
-  $('kList').innerHTML=[...R].reverse().map(e=>{const o=e.o,hd=e.date!==d?`<div class="day">${dShort(e.date)}${e.date===t?', today':''}</div>`:'';d=e.date;
-    const it=o.k==='item',name=it?o.note||o.cat:KN[o.kind],fut=e.date>t;
-    const sub=e.kind==='count'?(e.diff<-.5?inr(-e.diff)+' less than recorded':e.diff>.5?inr(e.diff)+' more than recorded':'Matched what was recorded'):[it?(o.note?o.cat+', ':'')+(o.type==='in'?'earned':'spent')+(o.rep?', '+everyTxt(o):''):o.note,fut?'upcoming':'balance '+inr(e.bal)].filter(Boolean).join(', ');
-    const amt=e.kind==='count'?inr(e.amt):(e.kind==='earn'||e.kind==='in'?'+':'−')+inr(e.amt);
+  $('kList').innerHTML=R.map(e=>{const o=e.o,hd=e.date!==d?`<div class="day">${dShort(e.date)}${e.date===t?', today':''}</div>`:'';d=e.date;
+    const it=o.k==='item',name=it?o.note||o.cat:KN[o.kind];
+    const sub=e.kind==='count'?(e.diff<-.5?inr(-e.diff)+' less than recorded':e.diff>.5?inr(e.diff)+' more than recorded':'Matched what was recorded'):[it?(o.note?o.cat+', ':'')+(o.type==='in'?'earned':'spent')+(o.rep?', '+everyTxt(o):''):o.note,e.date>t?'upcoming':''].filter(Boolean).join(', ');
+    const amt=e.kind==='count'?inr(e.amt):(signOf(e.kind)>0?'+':'−')+inr(e.amt);
     return hd+`<button class="row" data-a="${it?'edit':'kedit'}" data-v="${esc(o.id)}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="amt">${amt}</span></button>`}).join('')
     ||`<p class="mute" style="padding-top:8px">No cash in or out in ${mLong(m)}.</p>`;
 }
@@ -886,16 +890,16 @@ function kKind(){
   $('kT').textContent=cnt?'Count your cash':K.id?'Edit cash':{spend:'Spent cash',earn:'Earned in cash',in:'Cash from bank or ATM',out:'Cash into bank'}[k];
 }
 function kSay(){
-  const raw=$('kAmt').value.trim(),a=num(raw),date=$('kDate').value,k=document.querySelector('[name=kk]:checked').value;$('kDiffW').hidden=true;
+  const raw=$('kAmt').value.trim(),a=num(raw),date=$('kDate').value,k=document.querySelector('[name=kk]:checked').value,o=K.id&&S.items.get(K.id);$('kDiffW').hidden=true;
   if(!okDate(date))return $('kSay').textContent='Pick a date.';
-  if(K.mode==='count'){const exp=cashAt(date,K.id),df=a-exp;
-    if(raw===''){$('kSay').textContent=`Recorded cash on ${dShort(date)}: ${inr(exp)}.`;return}
-    $('kSay').textContent=`Recorded cash: ${inr(exp)}. ${Math.abs(df)<.5?'Your count matches.':inr(Math.abs(df))+(df<0?' less':' more')+' than recorded.'}`;
-    if(Math.abs(df)>=.5&&!K.id){$('kDiffW').hidden=false;$('kDiffL').textContent=`Add the ${inr(Math.abs(df))} as cash ${df<0?'spending':'earning'} in Money`}
+  if(K.mode==='count'){const past=date<today(),exp=cashWith(null,K.id,countEff(date)-1),df=a-exp,when=past?' at the end of '+dShort(date):'';
+    if(raw==='')return $('kSay').textContent=`Recorded cash${when}: ${inr(exp)}.`;
+    $('kSay').textContent=Math.abs(df)<.5?`Your count matches the ${inr(exp)} recorded${when}.`:`Cash in hand${when} changes from ${inr(exp)} to ${inr(a)}, which is ${inr(Math.abs(df))} ${df<0?'less':'more'} than recorded.`;
+    if(Math.abs(df)>=.5&&!K.id&&!past){$('kDiffW').hidden=false;$('kDiffL').textContent=`Add the ${inr(Math.abs(df))} as cash ${df<0?'spending':'earning'} in Money`}
     return}
   if(date>today())return $('kSay').textContent='Dated in the future, so it counts from that day.';
-  if(K.id||!a)return $('kSay').textContent=`Cash in hand now: ${inr(cashAt(today()))}.`;
-  $('kSay').textContent=`Cash in hand becomes ${inr(cashAt(today())+(k==='earn'||k==='in'?a:-a))}.`;
+  const before=cashWith(null,null),eff=o?Math.max(dayMs(date),madeAt(o)):Date.now(),after=a?cashWith({kind:k,amt:a,eff},K.id):before;
+  $('kSay').textContent=!a?`Cash in hand now: ${inr(before)}.`:Math.abs(after-before)<.5?`Cash in hand stays ${inr(after)}, because you counted your cash after this.`:`Cash in hand goes from ${inr(before)} to ${inr(after)}.`;
 }
 function openCash(kind,id,mode){
   const o=id&&S.items.get(id);K.id=o?id:null;K.mode=o?.kind==='count'||mode==='count'?'count':'move';$('kErr').textContent='';
@@ -908,12 +912,13 @@ function saveCash(ev){
   const raw=$('kAmt').value.trim(),a=num(raw),date=$('kDate').value,k=document.querySelector('[name=kk]:checked').value,o=K.id&&S.items.get(K.id)||null,note=$('kNote').value.trim(),cnt=K.mode==='count';
   const e=cnt?(raw===''?'Enter the cash you have.':''):!a?'Enter an amount.':'';if(e||!okDate(date))return $('kErr').textContent=e||'Pick a date.';
   const id=o?.id||newId(),ops=[];let msg;
-  if(cnt){const df=a-cashAt(date,K.id);
-    if(!o&&$('kDiff').checked&&Math.abs(df)>=.5)ops.push({b:null,a:{k:'item',id:newId(),type:df<0?'out':'in',amt:Math.abs(df),cat:'Other',note:'Cash count difference',date,rep:false,every:1,until:null,skip:[],paid:{},cash:true}});
+  if(cnt){const df=a-cashWith(null,K.id,countEff(date)-1);
+    if(!o&&date>=today()&&$('kDiff').checked&&Math.abs(df)>=.5)ops.push({b:null,a:{k:'item',id:newId(),type:df<0?'out':'in',amt:Math.abs(df),cat:'Other',note:'Cash count difference',date,rep:false,every:1,until:null,skip:[],paid:{},cash:true}});
     ops.push({b:o,a:{k:'cmove',id,date,kind:'count',amt:a,note,at:o?.at||Date.now()+1}});msg='Cash counted: '+inr(a)}
   else if(k==='in'||k==='out'){ops.push({b:o,a:{k:'cmove',id,date,kind:k,amt:a,note,at:o?.at||Date.now()}});msg=(k==='in'?'Cash in: ':'Cash out: ')+inr(a)}
   else{ops.push({b:o,a:{k:'item',id,type:k==='earn'?'in':'out',amt:a,cat:document.querySelector('[name=kc]:checked')?.value||'Other',note,date,rep:false,every:1,until:null,skip:[],paid:{},cash:true}});msg=(k==='earn'?'Earned ':'Spent ')+inr(a)+' in cash'}
-  if(commit(ops,o?'Changes saved':msg))$('dCash').close();
+  if(!cnt&&date<=today())msg+='. Cash in hand: '+inr(cashWith({kind:k,amt:a,eff:o?Math.max(dayMs(date),madeAt(o)):Date.now()},K.id));
+  if(commit(ops,o?'Changes saved'+(cnt?'':msg.slice(msg.indexOf('.'))):msg))$('dCash').close();
 }
 function delCash(){const o=S.items.get(K.id);if(!o)return;$('dCash').close();commit([{b:o,a:null}],'Deleted '+KN[o.kind].toLowerCase())}
 
@@ -938,13 +943,14 @@ for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()
 /* ---------- add and edit an earning or spending ---------- */
 const E={id:null,m:null,shown:null},N={id:null},V={id:null};
 function cats(sel){const t=$('eIn').checked?'in':'out',a=CATS[t];$('eCats').innerHTML=(sel&&!a.includes(sel)?[...a,sel]:a).map((c,i)=>`<label><input type="radio" name="ec" id="ec${i}" value="${esc(c)}" ${(sel||a[0])===c?'checked':''}><span>${esc(c)}</span></label>`).join('')}
-const eTitle=()=>{$('eT').textContent=(E.id?'Edit ':'Add ')+($('eIn').checked?'earning':'spending');$('eCashL').textContent=$('eIn').checked?'Received in cash':'Paid in cash'};
+const payPref=()=>{try{const v=localStorage.getItem(LS+'pay');if(v)return v}catch{}return hasCash()?'cash':'bank'};
+const eTitle=()=>{$('eT').textContent=(E.id?'Edit ':'Add ')+($('eIn').checked?'earning':'spending');$('ePayL').textContent=$('eIn').checked?'Received in':'Paid by'};
 function openEntry(type,id,rep){
   const o=id&&S.items.get(id),t=today();E.id=o?id:null;E.m=S.sel;$('eErr').textContent='';
   $(((o?.type||type)==='in')?'eIn':'eOut').checked=true;cats(o?.cat);eTitle();
   $('eAmt').value=o?grp(o.amt):'';$('eNote').value=o?.note||'';
   E.shown=o?(o.rep?onDay(S.sel,+o.date.slice(8)):o.date):ym(t)===S.sel?t:S.sel+'-01';$('eDate').value=E.shown;
-  $('eCash').checked=!!o?.cash;$('eEvery').value=o?.rep?String(o.every||1):rep?'1':'0';if(o?.rep)$('eScopeL').textContent='This repeats '+everyTxt(o)+'. Change it for';$('eRepW').hidden=!!o?.rep;$('eScopeW').hidden=!o?.rep;$('eScope').value='later';$('eDel').hidden=!o;
+  $(o?(o.cash?'eCash':'eBank'):payPref()==='cash'?'eCash':'eBank').checked=true;$('eEvery').value=o?.rep?String(o.every||1):rep?'1':'0';if(o?.rep)$('eScopeL').textContent='This repeats '+everyTxt(o)+'. Change it for';$('eRepW').hidden=!!o?.rep;$('eScopeW').hidden=!o?.rep;$('eScope').value='later';$('eDel').hidden=!o;
   $('dEntry').showModal();if(!o)$('eAmt').focus();
 }
 function saveEntry(ev){
@@ -962,6 +968,7 @@ function saveEntry(ev){
     else if(sc==='all')ops=[{b:o,a:{...o,...v,rep:true,until:o.until||null,skip:o.skip||[],date:onDay(start,day)}}];
     else ops=[{b:o,a:{...o,until:addYm(E.m,-1)}},{b:null,a:{...v,rep:true,id:newId(),date:onDay(E.m,day),until:o.until||null,skip:(o.skip||[]).filter(k=>k>=E.m)}}];
   }
+  try{localStorage.setItem(LS+'pay',v.cash?'cash':'bank')}catch{}
   const m=ym(date);if(!o&&!(v.rep&&m<=S.sel))S.sel=m;
   if(commit(ops,o?'Changes saved':(v.type==='in'?'Earning':'Spending')+' of '+inr(amt)+' added'))$('dEntry').close();
 }
