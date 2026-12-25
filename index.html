@@ -64,7 +64,7 @@ nav svg{width:24px;height:24px;padding:3px 10px;border-radius:999px;box-sizing:c
     <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg>Home</a>
     <a href="#loans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18"/></svg>Loans</a>
     <a href="#money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v15M3.500 15.500L7 19l3.500-3.500M17 20V5M13.500 8.500L17 5l3.500 3.500"/></svg>Money</a>
-    <a href="#cash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM14.500 12a2.500 2.500 0 1 1-5 0a2.500 2.500 0 1 1 5 0M6 10v4M18 10v4"/></svg>Cash</a>
+    <a href="#cash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM14.500 12a2.500 2.500 0 1 1-5 0a2.500 2.500 0 1 1 5 0M6 10v4M18 10v4"/></svg>Invest</a>
     <a href="#trades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l3-4 3 2 5-6"/></svg>Trades</a>
     <a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/></svg>Plan</a>
     <a href="#emi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8.500 7h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg>EMI</a>
@@ -283,7 +283,36 @@ textarea{width:100%;min-height:72px;border:1.5px solid var(--line);border-radius
 .go3 button{flex:1 1 90px;padding-inline:8px}
 </style>
 <section id="p-cash" class="split" hidden>
+  <style>
+.fsw{margin-bottom:18px}.field .chips span{border-color:var(--tabm)}.field .chips input:checked+span{background:var(--tabi);color:var(--tab);border-color:var(--tabi)}
+.wf{display:grid;gap:8px;margin:20px 0 6px}
+.wf div{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.wf i{display:block;height:14px;border-radius:0 4px 4px 0;min-width:2px}.wf b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wf div:last-child{font-weight:700;padding-top:6px;border-top:1.5px solid currentColor}
+</style>
+  <div class="field gut" id="fField"><div class="stick">
+    <div class="chips fsw" role="radiogroup" aria-label="Show"><label><input type="radio" name="kvA" id="swF1" value="fund" checked><span>Investment</span></label><label><input type="radio" name="kvA" id="swC1" value="cash"><span>Cash in hand</span></label></div>
+    <h1 class="fm" style="font:500 16px/1.4 Inter,sans-serif;letter-spacing:0">Investment fund</h1>
+    <p class="num big" id="fBig">₹0</p>
+    <p class="fm" id="fSub"></p>
+    <div class="wf" id="fWf" role="img" aria-label="Money invested, earned, spent and paid back"></div>
+    <div class="go go3"><button class="main" data-a="fadd" data-v="add">Add money</button><button data-a="fadd" data-v="earn">Earned</button><button data-a="fadd" data-v="spend">Spent</button></div>
+  </div></div>
+  <div class="gut" id="fRight">
+    <div class="band" id="fEmpty" style="border:0" hidden><h2>Track an investment fund</h2>
+      <p class="mute" style="margin:8px 0 16px">Add the money each investor puts in, then what the fund earns and spends. You'll see the total invested, the fund's value and return, and what each investor's share is worth. Fund money stays separate from your own earnings and spending in Money.</p>
+      <button class="main" data-a="fadd" data-v="add">Add investor money</button></div>
+    <div id="fMain">
+      <div class="band" style="border:0;padding-top:20px"><div class="head"><h2>Investors</h2><span class="mute s" id="fTot"></span></div><div id="fInv"></div>
+        <p class="s mute" style="margin-top:10px">Each investor's share of the earnings is based on how much they have in the fund now, not on when they put it in.</p></div>
+      <div class="band"><h2 style="margin-bottom:10px">All entries</h2>
+        <div class="chips" role="radiogroup" aria-label="Show"><label><input type="radio" name="ff" id="ff0" value="" checked><span>All</span></label><label><input type="radio" name="ff" id="ff1" value="inv"><span>Investors</span></label><label><input type="radio" name="ff" id="ff2" value="earn"><span>Earnings</span></label><label><input type="radio" name="ff" id="ff3" value="spend"><span>Spending</span></label></div>
+        <div id="fList"></div>
+        <div class="acts" style="margin-top:16px;flex-wrap:wrap"><button data-a="fadd" data-v="take" style="flex:1 1 200px">Pay back an investor</button><button data-a="fcsv" id="fcsvB" style="flex:1 1 120px">Export</button></div></div>
+    </div>
+  </div>
   <div class="field gut" id="kField"><div class="stick">
+    <div class="chips fsw" role="radiogroup" aria-label="Show"><label><input type="radio" name="kvB" id="swF2" value="fund"><span>Investment</span></label><label><input type="radio" name="kvB" id="swC2" value="cash" checked><span>Cash in hand</span></label></div>
     <h1 class="fm" style="font:500 16px/1.4 Inter,sans-serif;letter-spacing:0">Cash in hand</h1>
     <p class="num big" id="kBig">₹0</p>
     <p class="fm" id="kSub"></p>
@@ -291,7 +320,7 @@ textarea{width:100%;min-height:72px;border:1.5px solid var(--line);border-radius
     <div class="stripl fm" id="kBarsL"></div>
     <div class="go go3"><button class="main" data-a="kadd" data-v="spend">Spent</button><button data-a="kadd" data-v="earn">Earned</button><button data-a="kcount">Count cash</button></div>
   </div></div>
-  <div class="gut">
+  <div class="gut" id="kRight">
     <div class="band" id="kEmpty" style="border:0" hidden><h2>Track the cash in your wallet</h2>
       <p class="mute" style="margin:8px 0 16px">Start by counting the cash you have now. Then add what you spend and earn in cash, and cash you take from an ATM or put in the bank. Cash spending and earnings also show in Money and count toward what's left each month. Bank and ATM moves don't, since they're your own money changing place.</p>
       <button class="main" data-a="kcount">Count my cash</button></div>
@@ -375,6 +404,19 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;
       <div class="scroll" style="overflow-x:auto" id="vTab"></div></div>
   </div>
 </dialog>
+<dialog id="dFund" aria-labelledby="fT"><form id="fForm" novalidate>
+  <div class="dh"><h2 id="fT">Investor money in</h2><button type="button" data-a="close" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="chips" role="radiogroup" aria-label="What happened"><label><input type="radio" name="fk" id="fAdd" value="add" checked><span>Investor put in</span></label><label><input type="radio" name="fk" id="fEarn" value="earn"><span>Earned</span></label><label><input type="radio" name="fk" id="fSpend" value="spend"><span>Spent</span></label><label><input type="radio" name="fk" id="fTake" value="take"><span>Paid back</span></label></div>
+    <div class="f" id="fWhoW"><label for="fWho" id="fWhoL">Investor</label><input id="fWho" list="fWhos" maxlength="40" autocomplete="off" placeholder="Name"><datalist id="fWhos"></datalist></div>
+    <div class="f"><label for="fAmt">Amount in ₹</label><input id="fAmt" class="money" inputmode="decimal" autocomplete="off" placeholder="0" style="font:700 30px/1.2 'Space Grotesk',Inter,sans-serif;min-height:60px"></div>
+    <div class="f" id="fCatW"><b>Category</b><div class="chips" id="fCats" role="radiogroup" aria-label="Category"></div></div>
+    <div class="g2"><div class="f"><label for="fDate">Date</label><input id="fDate" type="date"></div><div class="f"><label for="fNote">Note</label><input id="fNote" maxlength="80" autocomplete="off" placeholder="Optional"></div></div>
+    <p class="say" id="fSay" role="status"></p>
+    <p class="err" id="fErr" role="alert"></p>
+    <div class="acts"><button class="main">Save</button><button type="button" id="fDel" data-a="fdel">Delete</button></div>
+  </div>
+</form></dialog>
 <dialog id="dCash" aria-labelledby="kT"><form id="kForm" novalidate>
   <div class="dh"><h2 id="kT">Cash</h2><button type="button" data-a="close" aria-label="Close">×</button></div>
   <div class="db">
@@ -922,8 +964,69 @@ function saveCash(ev){
 }
 function delCash(){const o=S.items.get(K.id);if(!o)return;$('dCash').close();commit([{b:o,a:null}],'Deleted '+KN[o.kind].toLowerCase())}
 
+/* ---------- investment fund ---------- */
+const FD={id:null};
+const FCATS={earn:['Trading profit','Interest','Dividend','Business income','Other'],spend:['Trading loss','Charges and fees','Expenses','Tax','Other']};
+const FK={add:'Investor put in',take:'Paid back',earn:'Earned',spend:'Spent'};
+const funds=()=>[...S.items.values()].filter(o=>o.k==='fund');
+const pctTxt=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v*1000)/10)+'%';
+function fundSum(L){const s={add:0,take:0,earn:0,spend:0,who:{}};for(const o of L){s[o.kind]+=o.amt;if(o.kind==='add'||o.kind==='take'){const w=s.who[o.who]??={a:0,t:0};o.kind==='add'?w.a+=o.amt:w.t+=o.amt}}s.net=s.earn-s.spend;s.cap=s.add-s.take;s.val=s.cap+s.net;return s}
+function fundShares(s){const inv=Object.entries(s.who).map(([n,w])=>[n,w.a-w.t]),C=inv.reduce((a,x)=>a+Math.max(0,x[1]),0);return{C,rows:inv.map(([n,c])=>{const sh=c>.5&&C?c/C:0;return{n,c,sh,ps:s.net*sh}}).sort((a,b)=>b.c-a.c)}}
+function drawFund(){
+  const t=today(),all=funds(),s=fundSum(all.filter(o=>o.date<=t)),has=all.length>0,{C,rows}=fundShares(s),n=rows.filter(r=>r.sh>0).length;
+  $('fField').classList.toggle('short',s.val<-.5);setBig($('fBig'),inr(s.val));
+  $('fSub').textContent=!has?(S.ready?'Add the money each investor puts in to start.':'Loading your saved data…'):`${inr(C)} from ${n} investor${n===1?'':'s'}${s.cap>.5?', return '+pctTxt(s.net/s.cap)+' so far':''}.`;
+  const mx=Math.max(1,s.add,s.val,s.earn);
+  $('fWf').innerHTML=[['Invested',s.add,'tabd',''],['Earned',s.earn,'tabd','+'],['Spent',s.spend,'spend','−'],['Paid back',s.take,'spend','−'],['Fund now',s.val,'tabi','']].filter((r,i)=>i===0||i===4||r[1]>0)
+    .map(([k,v,c,sg])=>`<div><span>${k}</span><i style="width:${Math.max(0,v)/mx*100}%;background:var(--${c})"></i><b>${sg}${inr(v)}</b></div>`).join('');
+  $('fWf').hidden=!has;$('fEmpty').hidden=has||!S.ready;$('fMain').hidden=!has&&S.ready;
+  $('fTot').textContent=C?inr(C)+' in total':'';
+  $('fInv').innerHTML=rows.map(r=>`<div class="po"><div class="top"><b>${esc(r.n)}</b><b class="amt">${inr(Math.max(0,r.c+r.ps))}</b></div><div class="track" aria-hidden="true"><i style="width:${r.sh*100}%;background:var(--tabd)"></i></div><small class="mute">${r.c<=.5?'Paid back in full':`Put in ${inr(r.c)}, ${Math.round(r.sh*1000)/10}% share`}${Math.abs(r.ps)>=.5?`, ${r.ps>0?'earnings':'loss'} ${inr(Math.abs(r.ps))}`:''}</small></div>`).join('')||'<p class="mute">No investors yet.</p>';
+  const f=document.querySelector('[name=ff]:checked').value,R=all.filter(o=>!f||(f==='inv'?o.kind==='add'||o.kind==='take':o.kind===f)).sort(byTime).reverse();
+  let d='';
+  $('fList').innerHTML=R.map(o=>{const hd=o.date!==d?`<div class="day">${dShort(o.date)}${o.date===t?', today':''}</div>`:'';d=o.date;
+    const name=o.kind==='add'?o.who+' put in':o.kind==='take'?'Paid back to '+o.who:o.note||o.cat;
+    const sub=[o.kind==='earn'||o.kind==='spend'?(o.note?o.cat+', ':'')+FK[o.kind].toLowerCase():o.note,o.date>t?'upcoming':''].filter(Boolean).join(', ');
+    return hd+`<button class="row" data-a="fedit" data-v="${esc(o.id)}"><span><b>${esc(name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="amt">${o.kind==='add'||o.kind==='earn'?'+':'−'}${inr(o.amt)}</span></button>`}).join('')
+    ||'<p class="mute" style="padding-top:8px">Nothing here yet.</p>';
+}
+function fCatsDraw(){const k=document.querySelector('[name=fk]:checked').value,a=FCATS[k==='earn'?'earn':'spend'],o=FD.id&&S.items.get(FD.id),cur=document.querySelector('[name=fc]:checked')?.value,sel=o?.cat&&o.kind===k?o.cat:a.includes(cur)?cur:a[0];
+  $('fCats').innerHTML=(a.includes(sel)?a:[...a,sel]).map((c,i)=>`<label><input type="radio" name="fc" id="fc${i}" value="${esc(c)}" ${c===sel?'checked':''}><span>${esc(c)}</span></label>`).join('')}
+function fKind(){const k=document.querySelector('[name=fk]:checked').value,pp=k==='add'||k==='take';$('fWhoW').hidden=!pp;$('fCatW').hidden=pp;$('fWhoL').textContent=k==='take'?'Paid back to':'Investor';
+  $('fT').textContent=FD.id?'Edit entry':{add:'Investor money in',take:'Pay back an investor',earn:'Fund earnings',spend:'Fund spending'}[k]}
+function fSay(){
+  const k=document.querySelector('[name=fk]:checked').value,a=num($('fAmt').value),date=$('fDate').value,t=today();
+  if(!okDate(date))return $('fSay').textContent='Pick a date.';
+  const now=funds().filter(x=>x.date<=t),before=fundSum(now).val,base=fundSum(now.filter(x=>x.id!==FD.id)).val,after=base+(date<=t?(k==='add'||k==='earn'?1:-1)*a:0);
+  let msg=date>t?'Dated in the future, so it counts from that day.':!a?`Fund now: ${inr(before)}.`:`Fund goes from ${inr(before)} to ${inr(after)}.`;
+  if(k==='take'&&a){const s=fundSum(now.filter(x=>x.id!==FD.id)),r=fundShares(s).rows.find(x=>x.n.toLowerCase()===$('fWho').value.trim().toLowerCase());if(r&&a>r.c+r.ps+.5)msg+=` That's more than ${r.n}'s share, ${inr(r.c+r.ps)}.`}
+  $('fSay').textContent=msg;
+}
+function openFund(kind,id){
+  const o=id&&S.items.get(id);FD.id=o?id:null;$('fErr').textContent='';$({add:'fAdd',take:'fTake',earn:'fEarn',spend:'fSpend'}[o?o.kind:kind]||'fAdd').checked=true;
+  $('fWho').value=o?.who||'';$('fAmt').value=o?grp(o.amt):'';$('fDate').value=o?o.date:today();$('fNote').value=o?.note||'';$('fDel').hidden=!o;
+  $('fWhos').innerHTML=[...new Set(funds().map(x=>x.who).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
+  fCatsDraw();fKind();fSay();$('dFund').showModal();if(!o)$(kind==='add'||kind==='take'?'fWho':'fAmt').focus();
+}
+function saveFund(ev){
+  ev.preventDefault();const k=document.querySelector('[name=fk]:checked').value,a=num($('fAmt').value),date=$('fDate').value,who=$('fWho').value.trim().slice(0,40),o=FD.id&&S.items.get(FD.id)||null,pp=k==='add'||k==='take';
+  const e=pp&&!who?'Enter the investor\'s name.':!a?'Enter an amount.':!okDate(date)?'Pick a date.':'';if(e)return $('fErr').textContent=e;
+  const v={k:'fund',id:o?.id||newId(),date,kind:k,amt:a,who:pp?who:'',cat:pp?'':document.querySelector('[name=fc]:checked')?.value||'Other',note:$('fNote').value.trim().slice(0,80)};
+  if(commit([{b:o,a:v}],o?'Entry updated':(k==='add'?who+' put in ':k==='take'?'Paid back '+who+' ':FK[k]+' ')+inr(a)))$('dFund').close();
+}
+function delFund(){const o=S.items.get(FD.id);if(!o)return;$('dFund').close();commit([{b:o,a:null}],'Entry deleted')}
+function fcsv(){const L=funds().sort(byTime);if(!L.length)return toast('Nothing to export yet.');
+  const out=['Date,Type,Investor,Category,Note,Amount',...L.map(o=>[o.date,FK[o.kind],csvQ(o.who||''),csvQ(o.cat||''),csvQ(o.note||''),(o.kind==='add'||o.kind==='earn'?1:-1)*o.amt].join(','))];
+  saveFile('investment-fund-'+today()+'.csv','\ufeff'+out.join('\r\n'),'text/csv')}
+function drawFundsTab(){
+  let v=S.kv;if(!v){try{v=localStorage.getItem(LS+'kv')}catch{}v=S.kv=v||'fund'}
+  $('fField').hidden=$('fRight').hidden=v!=='fund';$('kField').hidden=$('kRight').hidden=v!=='cash';
+  for(const r of document.querySelectorAll('[name=kvA],[name=kvB]'))r.checked=r.value===v;
+  drawFund();drawCash();
+}
+
 function render(){
-  drawMon();drawHome();drawLoans();drawMoney();drawPlan();drawTrades();drawCash();drawCalc();if($('dView').open)drawView();
+  drawMon();drawHome();drawLoans();drawMoney();drawPlan();drawTrades();drawFundsTab();drawCalc();if($('dView').open)drawView();
 }
 const TC={home:['#b8f5d0','#0e2318'],loans:['#ffd4b5','#26140a'],money:['#c4e2ff','#0c1a29'],cash:['#fff08f','#221f06'],trades:['#ddd3ff','#161130'],plan:['#ffcde5','#260d1b'],emi:['#b4efe8','#0b201e']};
 function show(){
@@ -1041,6 +1144,7 @@ let incoming=null;
 const isYm=k=>typeof k==='string'&&/^\d{4}-\d\d$/.test(k);
 function cleanItem(o){
   if(!o||typeof o.id!=='string'||!/^[\w.~:@+-]{1,60}$/.test(o.id)||!(o.k==='trade'||(o.k==='cmove'&&+o.amt>=0)||+o.amt>0))return null;
+  if(o.k==='fund')return okDate(o.date)&&['add','take','earn','spend'].includes(o.kind)?{k:'fund',id:o.id,date:o.date,kind:o.kind,amt:+o.amt,who:String(o.who||'').slice(0,40),cat:String(o.cat||'').slice(0,40),note:String(o.note||'').slice(0,80)}:null;
   if(o.k==='cmove')return okDate(o.date)&&['in','out','count'].includes(o.kind)?{k:'cmove',id:o.id,date:o.date,kind:o.kind,amt:+o.amt,note:String(o.note||'').slice(0,80),at:+o.at||0}:null;
   if(o.k==='trade'){const f=v=>v==null||v===''||!isFinite(+v)?null:+v;return okDate(o.date)&&isFinite(+o.pnl)?{k:'trade',id:o.id,date:o.date,sym:String(o.sym||'TRADE').slice(0,40),strat:String(o.strat||'').slice(0,40),acc:o.acc==='paper'?'paper':'live',mode:o.mode==='px'?'px':'pnl',side:o.side==='sell'?'sell':'buy',qty:f(o.qty),entry:f(o.entry),exit:f(o.exit),chg:+o.chg||0,pnl:+o.pnl,note:String(o.note||'').slice(0,300)}:null}
   if(o.k==='loan')return okDate(o.first)&&+o.n>0?{k:'loan',id:o.id,name:String(o.name||'Loan').slice(0,40),amt:+o.amt,rate:o.rate==null||o.rate===''?null:Math.min(100,+o.rate||0),flat:!!o.flat,n:Math.min(480,Math.round(+o.n)),first:o.first,emi:+o.emi||null,calc:['amt','n','rate'].includes(o.calc)?o.calc:null,
@@ -1058,8 +1162,8 @@ async function readBack(f){
   try{
     if(f.size>20e6)throw 0;const j=JSON.parse(await f.text());if(j?.app!=='loan-money-tracker'||!Array.isArray(j.items))throw 0;
     const items=j.items.map(cleanItem).filter(Boolean);if(!items.length)throw 0;
-    incoming=items;const L=items.filter(o=>o.k==='loan').length,T=items.filter(o=>o.k==='trade').length,E=items.length-L-T;
-    $('bInfo').textContent=`This backup${okDate(j.at)?' from '+dLong(j.at):''} has ${L} loan${L===1?'':'s'}${T?',':' and'} ${E} earning and spending entr${E===1?'y':'ies'}${T?` and ${T} trade${T===1?'':'s'}`:''}. Restoring replaces everything in the app now.`;
+    incoming=items;const L=items.filter(o=>o.k==='loan').length,T=items.filter(o=>o.k==='trade').length,F=items.filter(o=>o.k==='fund').length,E=items.length-L-T-F;
+    $('bInfo').textContent=`This backup${okDate(j.at)?' from '+dLong(j.at):''} has ${[`${L} loan${L===1?'':'s'}`,`${E} earning and spending entr${E===1?'y':'ies'}`,T?`${T} trade${T===1?'':'s'}`:'',F?`${F} investment entr${F===1?'y':'ies'}`:''].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')}. Restoring replaces everything in the app now.`;
     $('bInfo').hidden=$('bGo').hidden=false;
   }catch{$('bErr').textContent='That file isn\'t a backup from this app.'}
 }
@@ -1095,6 +1199,7 @@ const act={
   tfy:b=>{S.tfy=(S.tfy??fyOf(S.sel+'-01'))+ +b.dataset.v;drawTrades()},
   tstrat:b=>{const v=b.dataset.v;$('trStrat').value=$('trStrat').value===v?'':v;drawTrades()},
   kadd:b=>S.ready?openCash(b.dataset.v):toast('Your saved data is still loading. Try again in a moment.'),kcount:()=>S.ready?openCash(null,null,'count'):toast('Your saved data is still loading. Try again in a moment.'),kedit:b=>openCash(null,b.dataset.v),kdel:delCash,
+  fadd:b=>S.ready?openFund(b.dataset.v):toast('Your saved data is still loading. Try again in a moment.'),fedit:b=>openFund(null,b.dataset.v),fdel:delFund,fcsv,
   back:openBack,backup,restore,install,
   undo:()=>{const u=undo;undo=null;if(u)commit(u,'Undone',false)},csv
 };
@@ -1103,6 +1208,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.pay){const l=S.items.get(t.dataset.pay),paid={...(l.paid||{})};t.checked?paid[S.sel]=1:delete paid[S.sel];if(!commit([{b:l,a:{...l,paid}}],t.checked?l.name+' EMI marked paid':''))t.checked=!t.checked;$('pd-'+l.id)?.focus()}
   else if(t.dataset.tk){const o=S.items.get(t.dataset.tk),m=t.dataset.m,paid={...(o?.paid||{})},id=t.id;if(!o)return;t.checked?paid[m]=1:delete paid[m];if(!commit([{b:o,a:{...o,paid}}],t.checked?(o.name||o.note||o.cat)+' marked paid':''))t.checked=!t.checked;$(id)?.focus()}
   else if(t.name==='how'||t.id==='poRoll'){savePo();drawPayoff()}
+  else if(t.name==='kvA'||t.name==='kvB'){S.kv=t.value;try{localStorage.setItem(LS+'kv',t.value)}catch{}drawFundsTab()}
+  else if(t.name==='ff')drawFund();
   else if(t.name==='et'){cats();eTitle()}
   else if(t.name==='flt')drawMoney();
   else if(t.id==='vBy')drawView();
@@ -1111,6 +1218,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('input',e=>{const i=e.target.id;
   if(i==='q')drawMoney();
   else if(/^tr[A-Z]/.test(i))drawTrades();
+  else if(/^f[A-Z]/.test(i)){if(e.target.name==='fk')fCatsDraw();$('fErr').textContent='';fKind();fSay()}
   else if(/^k[A-Z]/.test(i)){if(e.target.name==='kk')kCats();$('kErr').textContent='';kKind();kSay()}
   else if(/^t[A-Z]/.test(i)){$('tErr').textContent='';tradeMode();sayTrade()}
   else if(i==='poX'){savePo();drawPayoff()}
@@ -1121,7 +1229,7 @@ document.addEventListener('input',e=>{const i=e.target.id;
     if(i==='cRateR')$('cRate').value=e.target.value;if(i==='cNR')$('cN').value=e.target.value;
     drawCalc();try{localStorage.setItem(LS+'c',JSON.stringify(['cAmt','cRate','cN','cX'].map(k=>$(k).value)))}catch{}
   }});
-$('bFile').addEventListener('change',e=>readBack(e.target.files[0]));$('eForm').addEventListener('submit',saveEntry);$('tForm').addEventListener('submit',saveTrade);$('kForm').addEventListener('submit',saveCash);$('nForm').addEventListener('submit',saveLoan);$('pForm').addEventListener('submit',savePre);
+$('bFile').addEventListener('change',e=>readBack(e.target.files[0]));$('eForm').addEventListener('submit',saveEntry);$('tForm').addEventListener('submit',saveTrade);$('kForm').addEventListener('submit',saveCash);$('fForm').addEventListener('submit',saveFund);$('nForm').addEventListener('submit',saveLoan);$('pForm').addEventListener('submit',savePre);
 addEventListener('hashchange',show);
 let day=today();setInterval(()=>{if(today()!==day){day=today();memo.clear();render()}},60000);
 
