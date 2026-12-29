@@ -1,5 +1,5 @@
 // Keeps the app working offline. Change the version when files change.
-const C='money-v8';
+const C='money-v11';
 const FILES=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png',
   'fonts/inter-latin.woff2','fonts/inter-latin-ext.woff2','fonts/space-grotesk-latin.woff2','fonts/space-grotesk-latin-ext.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
